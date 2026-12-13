@@ -1,0 +1,11 @@
+# Açılış ekranı (Splash Screen) yapılandırması
+# Oyun içi 3 saniyelik tam ekran açılış görseli `assets/branding/splash_screen.jpg`
+# üzerinden `SplashScreen` widget'ında gösterilir; yerel açılış koyu zemin kullanır.
+
+flutter_native_splash:
+  color: "#1C120B"
+  android: true
+  ios: true
+  web: false
+  android_12:
+    color: "#1C120B"

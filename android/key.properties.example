@@ -1,0 +1,6 @@
+# Bu dosyayı `android/key.properties` olarak kopyalayıp kendi anahtar bilgilerinizle doldurun.
+# `android/key.properties` dosyası .gitignore içindedir ve kesinlikle Git'e gönderilmez.
+storePassword=BURAYA_KEYSTORE_SIFRENIZ
+keyPassword=BURAYA_ANAHTAR_SIFRENIZ
+keyAlias=upload
+storeFile=../upload-keystore.jks

@@ -1,0 +1,234 @@
+{
+  "schema_version": 2,
+  "updated_at": "2026-12-08",
+  "tts_provider": "google_gemini_api",
+  "tts_docs_url": "https://ai.google.dev/gemini-api/docs/generate-content/speech-generation",
+  "default_model": "gemini-3.8-flash-tts",
+  "language": "tr-TR",
+  "audio_format": {
+    "channels": 1,
+    "sample_rate_hz": 24000,
+    "bitrate": "96k",
+    "min_duration_sec": 0.35,
+    "max_duration_sec": 6.5
+  },
+  "chapters": {
+    "altin_gunu": {
+      "prefix": "altin",
+      "output_dir": "assets/audio/altin_gunu",
+      "preview_dir": "tool/voice_previews/altin_gunu",
+      "roles": {
+        "ev_sahibi": {
+          "gender": "female",
+          "description": "Orta yaşlı Türk kadın ev sahibi; sıcak, misafirperver ama evine hakim ve otoriter.",
+          "variants": {
+            "a": {
+              "voice_name": "Kore",
+              "style_prompt": "Orta yaşlı, sıcak ama otoriter bir Türk kadın ev sahibi gibi doğal ve samimi Türkçe tonlamayla söyle:"
+            },
+            "b": {
+              "voice_name": "Sulafat",
+              "style_prompt": "Misafirperver, güler yüzlü ve anaç bir orta yaşlı Türk kadını gibi canlı Türkçe tonlamayla söyle:"
+            },
+            "c": {
+              "voice_name": "Erinome",
+              "style_prompt": "Net, kendinden emin ve hafifçe telaşlı bir Türk ev hanımı gibi doğal Türkçe tonlamayla söyle:"
+            }
+          }
+        },
+        "teyze": {
+          "gender": "female",
+          "description": "Altın günü teyzeleri; 6 farklı kadın sesi, neşeli, alaycı ve sitemli üsluplar.",
+          "voice_pool": [
+            "Aoede",
+            "Callirrhoe",
+            "Autonoe",
+            "Despina",
+            "Laomedeia",
+            "Vindemiatrix"
+          ],
+          "variants": {
+            "a": {
+              "voice_name": "Aoede",
+              "alt_voice_name": "Autonoe",
+              "style_prompt": "Altın gününde sohbet eden neşeli ve samimi bir Türk teyzesi gibi içten Türkçe tonlamayla söyle:"
+            },
+            "b": {
+              "voice_name": "Callirrhoe",
+              "alt_voice_name": "Laomedeia",
+              "style_prompt": "Hafif alaycı, esprili ve kıpır kıpır bir Türk teyzesi gibi doğal Türkçe tonlamayla söyle:"
+            },
+            "c": {
+              "voice_name": "Despina",
+              "alt_voice_name": "Vindemiatrix",
+              "style_prompt": "Hafif sitemli ama sevecen bir Türk mahalle teyzesi gibi doğal Türkçe tonlamayla söyle:"
+            }
+          }
+        },
+        "kayinvalide": {
+          "gender": "female",
+          "description": "Yaşlı kadın kayınvalide; yavaş, baskın ama şefkatli.",
+          "variants": {
+            "a": {
+              "voice_name": "Vindemiatrix",
+              "style_prompt": "Yaşlı, ağırbaşlı, yavaş konuşan, baskın ama şefkatli bir Türk kayınvalidesi gibi söyle:"
+            },
+            "b": {
+              "voice_name": "Despina",
+              "style_prompt": "Görmüş geçirmiş, ağır tempolu ama sevgi dolu yaşlı bir Türk hanımefendisi gibi söyle:"
+            },
+            "c": {
+              "voice_name": "Sulafat",
+              "style_prompt": "Otoriter ama torun sever sıcak bir yaşlı Türk büyükanne tonuyla yavaşça söyle:"
+            }
+          }
+        },
+        "cocuk": {
+          "gender": "child",
+          "description": "Genç, ince, enerjik ve hızlı çocuk tonu (listeden en genç ve ince sesler).",
+          "variants": {
+            "a": {
+              "voice_name": "Leda",
+              "style_prompt": "Çok enerjik, neşeli, hızlı konuşan ve ince sesli bir Türk çocuğu gibi heyecanla söyle:"
+            },
+            "b": {
+              "voice_name": "Zephyr",
+              "style_prompt": "Yaramaz, kıpır kıpır, parlak ve ince sesli bir çocuk gibi hızlıca ve gülerek söyle:"
+            },
+            "c": {
+              "voice_name": "Laomedeia",
+              "style_prompt": "Oyun oynarken simit kapan neşeli, hızlı ve ince tonlu bir çocuk gibi canlı söyle:"
+            }
+          }
+        }
+      }
+    },
+    "mahalle_maci": {
+      "prefix": "mahalle",
+      "output_dir": "assets/audio/mahalle_maci",
+      "preview_dir": "tool/voice_previews/mahalle_maci",
+      "abi_crossing_duration_sec": 5.33,
+      "roles": {
+        "oyuncu": {
+          "gender": "child",
+          "description": "Mahalle maçında top oynayan, seyirci ve top getiren çocuklar; genç, ince ve enerjik birkaç farklı genç ses.",
+          "voice_pool": [
+            "Leda",
+            "Zephyr",
+            "Laomedeia",
+            "Autonoe"
+          ],
+          "variants": {
+            "a": {
+              "voice_name": "Leda",
+              "alt_voice_name": "Autonoe",
+              "style_prompt": "Sokakta top oynayan çok genç, ince sesli ve enerjik bir mahalle çocuğu gibi heyecanla Türkçe söyle:"
+            },
+            "b": {
+              "voice_name": "Zephyr",
+              "alt_voice_name": "Leda",
+              "style_prompt": "Kıpır kıpır, neşeli, genç ve enerjik bir mahalle çocuğu gibi canlı ve doğal Türkçe tonlamayla söyle:"
+            },
+            "c": {
+              "voice_name": "Laomedeia",
+              "alt_voice_name": "Zephyr",
+              "style_prompt": "Mahalle maçında tezahürat yapan genç, ince tonlu ve enerjik bir çocuk gibi hızlı ve neşeli Türkçe söyle:"
+            }
+          }
+        },
+        "kaleci": {
+          "gender": "child",
+          "description": "Taş kalede duran kaleci çocuklar; kendinden emin, atletik ve oyuncudan farklı genç ses/üslup.",
+          "voice_pool": [
+            "Puck",
+            "Callirrhoe",
+            "Achird"
+          ],
+          "variants": {
+            "a": {
+              "voice_name": "Puck",
+              "style_prompt": "Kendinden emin, atletik, genç ve dinamik bir mahalle kalecisi gibi gururlu ve enerjik Türkçe söyle:"
+            },
+            "b": {
+              "voice_name": "Callirrhoe",
+              "style_prompt": "Reflekslerine çok güvenen, parlak, genç ve enerjik bir mahalle kalecisi gibi kararlı Türkçe söyle:"
+            },
+            "c": {
+              "voice_name": "Achird",
+              "style_prompt": "İddialı, sportmen, genç ve canlı bir mahalle kalecisi gibi yüksek enerjiyle Türkçe söyle:"
+            }
+          }
+        },
+        "bakkal": {
+          "gender": "male",
+          "description": "Sokak bakkalı kapısındaki yaşlı erkek Bakkal Amca; babacan, tok ve samimi erkek sesi.",
+          "voice_pool": [
+            "Algenib",
+            "Enceladus",
+            "Charon"
+          ],
+          "variants": {
+            "a": {
+              "voice_name": "Algenib",
+              "style_prompt": "Yaşlı, babacan, hafif hırıltılı ama sıcakkanlı bir Türk mahalle bakkalı amca gibi doğal erkek sesiyle söyle:"
+            },
+            "b": {
+              "voice_name": "Enceladus",
+              "style_prompt": "Görmüş geçirmiş, samimi ve babacan yaşlı bir Türk bakkal amca gibi sıcak erkek sesiyle söyle:"
+            },
+            "c": {
+              "voice_name": "Charon",
+              "style_prompt": "Esnaf ağırbaşlılığında, tok ve sevecen yaşlı bir Türk mahalle bakkalı gibi doğal erkek sesiyle söyle:"
+            }
+          }
+        },
+        "teyze": {
+          "gender": "female",
+          "description": "Apartman balkonundan maçı izleyen Türk teyze; sıcak, anaç ve otoriter kadın sesi.",
+          "voice_pool": [
+            "Sulafat",
+            "Erinome",
+            "Aoede"
+          ],
+          "variants": {
+            "a": {
+              "voice_name": "Sulafat",
+              "style_prompt": "Balkondan çocuklara seslenen sıcak, anaç ama otoriter bir Türk mahalle teyzesi gibi doğal kadın sesiyle söyle:"
+            },
+            "b": {
+              "voice_name": "Erinome",
+              "style_prompt": "Net, evine ve çocuklara hakim, sevecen ama otoriter bir Türk mahalle teyzesi gibi doğal kadın sesiyle söyle:"
+            },
+            "c": {
+              "voice_name": "Aoede",
+              "style_prompt": "Samimi, canlı ve hafifçe tembihleyen bir Türk apartman teyzesi gibi doğal kadın sesiyle söyle:"
+            }
+          }
+        },
+        "abi": {
+          "gender": "male",
+          "description": "Sahanın ortasından yürüyen üstü atletli Mahalle Abisi; genç/orta yaşlı, gür, esprili ve şakacı erkek sesi.",
+          "voice_pool": [
+            "Fenrir",
+            "Orus",
+            "Schedar"
+          ],
+          "variants": {
+            "a": {
+              "voice_name": "Fenrir",
+              "style_prompt": "Genç-orta yaşlı, gür, özgüvenli ve çok şakacı bir Türk mahalle abisi gibi kahkahalı, enerjik erkek sesiyle söyle:"
+            },
+            "b": {
+              "voice_name": "Orus",
+              "style_prompt": "Gür, tok, babayiğit ve esprili bir Türk mahalle abisi gibi keyifli ve iddialı erkek sesiyle söyle:"
+            },
+            "c": {
+              "voice_name": "Schedar",
+              "style_prompt": "Samimi, rahat, şakacı ve güçlü sesli bir Türk mahalle abisi gibi doğal ve gülümseyerek erkek sesiyle söyle:"
+            }
+          }
+        }
+      }
+    }
+  }
+}
