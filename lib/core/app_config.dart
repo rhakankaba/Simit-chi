@@ -34,7 +34,7 @@ class AppConfig {
   /// İsteğe bağlı olarak `--dart-define=PRIVACY_POLICY_URL=https://...` ile geçersiz kılınabilir.
   static const String privacyPolicyUrl = String.fromEnvironment(
     'PRIVACY_POLICY_URL',
-    defaultValue: 'https://rhakankaba.github.io/simit-chi/',
+    defaultValue: 'https://rhakankaba.github.io/Simit-chi/',
   );
 
   /// Google resmi TEST ödüllü reklam birimi kimlikleri (yalnızca debug modda kullanılır).

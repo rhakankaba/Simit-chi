@@ -4,7 +4,7 @@
 **Yürürlük ve Son Güncelleme Tarihi / Effective & Last Updated:** 2026  
 **Geliştirici / Developer:** Hakan Kaba (`rhakankaba`)  
 **İletişim / Contact:** rhakankaba@gmail.com  
-**Web Adresi / Web URL:** https://rhakankaba.github.io/simit-chi/
+**Web Adresi / Web URL:** https://rhakankaba.github.io/Simit-chi/
 
 ---
 
@@ -54,7 +54,7 @@ Uygulama genel kitleye yönelik bir oyundur. Geliştirici olarak 13 yaşından k
 Yürürlükteki veri koruma mevzuatı (6698 sayılı KVKK, GDPR, CCPA) kapsamında verilerinize ilişkin bilgi talep etme, reklam onayınızı geri çekme ve silme/düzeltme talepleriniz için **rhakankaba@gmail.com** adresinden bizimle iletişime geçebilirsiniz.
 
 ### 7. Politika Değişiklikleri
-Bu Gizlilik Politikası gerektiğinde güncellenebilir. Güncel sürüm her zaman https://rhakankaba.github.io/simit-chi/ adresinde yayımlanır.
+Bu Gizlilik Politikası gerektiğinde güncellenebilir. Güncel sürüm her zaman https://rhakankaba.github.io/Simit-chi/ adresinde yayımlanır.
 
 ---
 
@@ -104,4 +104,4 @@ Simit-chi is a general-audience game. We do not knowingly collect personally ide
 Depending on your jurisdiction, you have the right to request information about data processing, withdraw ad consent, or request deletion. Contact us at **rhakankaba@gmail.com** for any privacy inquiry.
 
 ### 7. Updates to This Policy
-We may update this Privacy Policy from time to time. The latest version will always be published at https://rhakankaba.github.io/simit-chi/.
+We may update this Privacy Policy from time to time. The latest version will always be published at https://rhakankaba.github.io/Simit-chi/.
