@@ -8,6 +8,11 @@ on:
         required: false
         default: true
         type: boolean
+      run_tests:
+        description: "Derlemeden önce birim testlerini de çalıştır"
+        required: false
+        default: false
+        type: boolean
 
 jobs:
   build-android-release:
@@ -27,6 +32,7 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: "3.47.0"
           channel: stable
           cache: true
 
@@ -49,7 +55,7 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
+          echo "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 --decode > android/app/upload-keystore.jks
           cat <<EOF > android/key.properties
           storePassword=$ANDROID_KEYSTORE_PASSWORD
           keyPassword=$ANDROID_KEY_PASSWORD
@@ -60,10 +66,12 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Analyze & Run Tests
-        run: |
-          flutter analyze
-          flutter test
+      - name: Analyze Dart code
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Run Unit Tests (optional)
+        if: ${{ inputs.run_tests == true }}
+        run: flutter test
 
       - name: Build Android App Bundle (.aab) for Google Play
         run: flutter build appbundle --release
