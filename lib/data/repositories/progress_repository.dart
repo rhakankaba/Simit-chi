@@ -1,10 +1,7 @@
 import 'package:flutter/foundation.dart';
-import 'dart:async';
-
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/app_config.dart';
-import '../services/background_music_service.dart';
 import '../../domain/models/cosmetics.dart';
 import '../../domain/models/daily_quest.dart';
 import '../../domain/models/level_progress.dart';
@@ -181,7 +178,6 @@ class ProgressRepository {
   Future<void> setSoundEnabled(bool enabled) async {
     final prefs = await _ensurePrefs();
     await prefs.setBool(_keySoundEnabled, enabled);
-    unawaited(BackgroundMusicService.instance.setEnabled(enabled));
   }
 
   Future<bool> getTutorialSeen() async {
