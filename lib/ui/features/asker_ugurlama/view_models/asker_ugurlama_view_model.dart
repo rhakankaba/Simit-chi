@@ -101,6 +101,7 @@ class AskerUgurlamaViewModel extends ChangeNotifier {
   double _chargeValue = 0.0;
   int _chargeDir = 1;
   double _aimAngle = -pi / 2;
+  final RelativeAimController _aimController = RelativeAimController();
 
   // Ay-yıldızlı tül aşağı kaydırma takibi (atış sayılmaz!)
   double? _tulleSwipeStartY;
@@ -402,7 +403,7 @@ class AskerUgurlamaViewModel extends ChangeNotifier {
     if (!canThrowNow) return;
     _isThrowCancelled = SharedThrowMechanics.isCancelPoint(worldPoint);
     if (!_isThrowCancelled) {
-      _aimAngle = SharedThrowMechanics.computeAimAngle(worldPoint);
+      _aimAngle = _aimController.onDown(worldPoint);
     }
     _isCharging = true;
     _chargeValue = 0.04;
@@ -421,7 +422,7 @@ class AskerUgurlamaViewModel extends ChangeNotifier {
     if (!_isCharging) return;
     _isThrowCancelled = SharedThrowMechanics.isCancelPoint(worldPoint);
     if (!_isThrowCancelled) {
-      _aimAngle = SharedThrowMechanics.computeAimAngle(worldPoint);
+      _aimAngle = _aimController.onMove(worldPoint);
     }
     notifyListeners();
   }

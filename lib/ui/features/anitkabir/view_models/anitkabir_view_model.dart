@@ -74,6 +74,7 @@ class AnitkabirViewModel extends ChangeNotifier {
   double _chargeValue = 0.0;
   int _chargeDir = 1;
   double _aimAngle = -pi / 2;
+  final RelativeAimController _aimController = RelativeAimController();
 
   double _elapsedTime = 0.0;
   double _phaseElapsed = 0.0;
@@ -241,7 +242,7 @@ class AnitkabirViewModel extends ChangeNotifier {
 
     _isThrowCancelled = SharedThrowMechanics.isCancelPoint(worldPoint);
     if (!_isThrowCancelled) {
-      final raw = SharedThrowMechanics.computeAimAngle(worldPoint);
+      final raw = _aimController.onDown(worldPoint);
       _aimAngle = raw.clamp(
         AnitkabirLayout.minAimAngle,
         AnitkabirLayout.maxAimAngle,
@@ -257,7 +258,7 @@ class AnitkabirViewModel extends ChangeNotifier {
     if (_phase != AnitkabirPhase.playing || !_isCharging) return;
     _isThrowCancelled = SharedThrowMechanics.isCancelPoint(worldPoint);
     if (!_isThrowCancelled) {
-      final raw = SharedThrowMechanics.computeAimAngle(worldPoint);
+      final raw = _aimController.onMove(worldPoint);
       _aimAngle = raw.clamp(
         AnitkabirLayout.minAimAngle,
         AnitkabirLayout.maxAimAngle,

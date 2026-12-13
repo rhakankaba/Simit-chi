@@ -209,6 +209,7 @@ class VapurViewModel extends ChangeNotifier {
   double _chargeValue = 0.0;
   int _chargeDir = 1;
   double _aimAngle = -pi / 2;
+  final RelativeAimController _aimController = RelativeAimController();
   double _playerThrowPoseTimer = 0.0;
   double _playerHappyTimer = 0.0;
   double _playerSadTimer = 0.0;
@@ -559,7 +560,7 @@ class VapurViewModel extends ChangeNotifier {
     }
     _isThrowCancelled = SharedThrowMechanics.isCancelPoint(worldPoint);
     if (!_isThrowCancelled) {
-      _aimAngle = SharedThrowMechanics.computeAimAngle(worldPoint);
+      _aimAngle = _aimController.onDown(worldPoint);
     }
     _isCharging = true;
     _chargeValue = 0.04;
@@ -571,7 +572,7 @@ class VapurViewModel extends ChangeNotifier {
     if (_phase != GamePhase.playing || !_isCharging) return;
     _isThrowCancelled = SharedThrowMechanics.isCancelPoint(worldPoint);
     if (!_isThrowCancelled) {
-      _aimAngle = SharedThrowMechanics.computeAimAngle(worldPoint);
+      _aimAngle = _aimController.onMove(worldPoint);
     }
     notifyListeners();
   }

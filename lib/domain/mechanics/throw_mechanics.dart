@@ -68,6 +68,60 @@ class SharedThrowMechanics {
       point.dy > origin.dy + cancelDragBelowPlayerOffset;
 }
 
+/// Mobil cihazlarda görüş açısını kapatmadan pürüzsüz nişan alma denetleyicisi.
+///
+/// - Oyuncu ekranın alt başparmak bölgesine (`dy >= thumbZoneMinY`) dokunursa
+///   nişangâh ani sıçrama yapmadan tam karşıdan (`-pi / 2`) başlar; parmağı
+///   sağa/sola kaydırdıkça nişangâh doğrusal, yumuşak ve dengeli biçimde döner.
+/// - Oyuncu doğrudan yukarıdaki bir hedefe (`dy < thumbZoneMinY`) dokunursa
+///   klasik hedefe doğrudan nişan alma davranışı korunur.
+class RelativeAimController {
+  static const double thumbZoneMinY = 540.0;
+  static const double horizontalRadiansPerPx = 0.0082;
+  static const double minAngle = -pi * 0.86;
+  static const double maxAngle = -pi * 0.14;
+
+  bool _thumbDragActive = false;
+  double _anchorX = SharedThrowMechanics.playerPos.dx;
+  double _anchorAngle = -pi / 2;
+
+  bool get isThumbDragActive => _thumbDragActive;
+
+  double onDown(
+    Offset worldPoint, {
+    Offset origin = SharedThrowMechanics.playerPos,
+  }) {
+    if (worldPoint.dy >= thumbZoneMinY) {
+      _thumbDragActive = true;
+      _anchorX = worldPoint.dx;
+      _anchorAngle = -pi / 2;
+      return _anchorAngle;
+    }
+    _thumbDragActive = false;
+    return SharedThrowMechanics.computeAimAngle(worldPoint, origin: origin);
+  }
+
+  double onMove(
+    Offset worldPoint, {
+    Offset origin = SharedThrowMechanics.playerPos,
+  }) {
+    if (_thumbDragActive) {
+      final deltaX = worldPoint.dx - _anchorX;
+      return (_anchorAngle + deltaX * horizontalRadiansPerPx).clamp(
+        minAngle,
+        maxAngle,
+      );
+    }
+    return SharedThrowMechanics.computeAimAngle(worldPoint, origin: origin);
+  }
+
+  void reset() {
+    _thumbDragActive = false;
+    _anchorX = SharedThrowMechanics.playerPos.dx;
+    _anchorAngle = -pi / 2;
+  }
+}
+
 /// Her iki mekânda ortak kullanılan 6 simitlik tepsi ve 0,4 sn bekleme yöneticisi.
 class SimitTrayController {
   SimitTrayController({

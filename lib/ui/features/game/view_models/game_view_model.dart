@@ -258,6 +258,7 @@ class GameViewModel extends ChangeNotifier {
   double _chargeValue = 0.0; // 0..1
   int _chargeDir = 1; // +1 yükseliyor, -1 geri salınıyor
   double _aimAngle = -pi / 2; // Radyan (-155°..-25°)
+  final RelativeAimController _aimController = RelativeAimController();
 
   // Pervane esintisi (4. bölümden itibaren her bölümde 2 kez + 1,5 sn ön uyarı)
   final List<ScheduledFanGust> _scheduledGusts = [];
@@ -502,7 +503,7 @@ class GameViewModel extends ChangeNotifier {
     _isThrowCancelled =
         worldPoint.dy > playerPos.dy + cancelDragBelowPlayerOffset;
     if (!_isThrowCancelled) {
-      _updateAimAngle(worldPoint);
+      _aimAngle = _aimController.onDown(worldPoint);
     }
     _isCharging = true;
     _chargeValue = 0.04;
@@ -518,7 +519,7 @@ class GameViewModel extends ChangeNotifier {
       _isThrowCancelled =
           worldPoint.dy > playerPos.dy + cancelDragBelowPlayerOffset;
       if (!_isThrowCancelled) {
-        _updateAimAngle(worldPoint);
+        _aimAngle = _aimController.onMove(worldPoint);
       }
       notifyListeners();
     }

@@ -97,6 +97,7 @@ class PiknikViewModel extends ChangeNotifier {
   double _chargeValue = 0.0;
   int _chargeDir = 1;
   double _aimAngle = -pi / 2;
+  final RelativeAimController _aimController = RelativeAimController();
 
   // Alçalan uçurtma aşağı kaydırma izleme (hamam peştemaliyle birebir aynı — atış sayılmaz!)
   double? _kiteSwipeStartY;
@@ -379,7 +380,7 @@ class PiknikViewModel extends ChangeNotifier {
     if (!canThrowNow) return;
     _isThrowCancelled = SharedThrowMechanics.isCancelPoint(worldPoint);
     if (!_isThrowCancelled) {
-      _aimAngle = SharedThrowMechanics.computeAimAngle(worldPoint);
+      _aimAngle = _aimController.onDown(worldPoint);
     }
     _isCharging = true;
     _chargeValue = 0.04;
@@ -398,7 +399,7 @@ class PiknikViewModel extends ChangeNotifier {
     if (!_isCharging) return;
     _isThrowCancelled = SharedThrowMechanics.isCancelPoint(worldPoint);
     if (!_isThrowCancelled) {
-      _aimAngle = SharedThrowMechanics.computeAimAngle(worldPoint);
+      _aimAngle = _aimController.onMove(worldPoint);
     }
     notifyListeners();
   }

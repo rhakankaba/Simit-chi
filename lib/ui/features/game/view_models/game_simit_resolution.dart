@@ -289,14 +289,4 @@ extension GameSimitResolution on GameViewModel {
     }
     return 1;
   }
-
-  void _updateAimAngle(Offset pt) {
-    final dx = pt.dx - GameViewModel.playerPos.dx;
-    final dy = pt.dy - GameViewModel.playerPos.dy;
-    var angle = atan2(dy, dx);
-    if (dy > -16) {
-      angle = dx < 0 ? -pi * 0.86 : -pi * 0.14;
-    }
-    _aimAngle = angle.clamp(-pi * 0.86, -pi * 0.14);
-  }
 }

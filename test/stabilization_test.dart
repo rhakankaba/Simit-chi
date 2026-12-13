@@ -12,6 +12,7 @@ import 'package:simit_chi/data/services/interstitial_ad_service.dart';
 import 'package:simit_chi/data/services/mahalle_maci_audio_service.dart';
 import 'package:simit_chi/data/services/menu_music_service.dart';
 import 'package:simit_chi/data/vapur_level_catalog.dart';
+import 'package:simit_chi/domain/mechanics/throw_mechanics.dart';
 import 'package:simit_chi/domain/models/asker_ugurlama_models.dart';
 import 'package:simit_chi/domain/models/vapur_models.dart';
 import 'package:simit_chi/ui/core/scenery_picture_cache.dart';
@@ -318,6 +319,33 @@ void main() {
       expect(music.isEnabled, isTrue);
       expect(music.isPlaying, isTrue);
       music.resetStateForTest();
+    },
+  );
+
+  test(
+    'RelativeAimController alt bolgede sicramadan baslar ve saga/sola dengeli kayar',
+    () {
+      final aim = RelativeAimController();
+
+      // Sag alt basparmak bolgesine basildiginda tam karsidan (-pi/2) baslar
+      final start = aim.onDown(const Offset(300, 580));
+      expect(aim.isThumbDragActive, isTrue);
+      expect(start, closeTo(-pi / 2, 0.0001));
+
+      // Parmağı sola kaydırınca açı sola, sağa kaydırınca sağa doğrusal ve yumuşak döner
+      final left = aim.onMove(const Offset(240, 580));
+      final right = aim.onMove(const Offset(360, 580));
+      expect(left, lessThan(start));
+      expect(right, greaterThan(start));
+      expect((start - left).abs(), closeTo((right - start).abs(), 0.0001));
+
+      // Yukaridaki hedefe dogrudan basildiginda klasik hedefe nisan korunur
+      final direct = aim.onDown(const Offset(100, 300));
+      expect(aim.isThumbDragActive, isFalse);
+      expect(
+        direct,
+        closeTo(SharedThrowMechanics.computeAimAngle(const Offset(100, 300)), 0.0001),
+      );
     },
   );
 }
