@@ -72,6 +72,9 @@ android {
             if (hasValidReleaseKeystore) {
                 signingConfig = signingConfigs.getByName("release")
             }
+            // AGP 9.x R8'in AdMob/UMP/audioplayers eklenti siniflarini silmesini onler.
+            isMinifyEnabled = false
+            isShrinkResources = false
         }
     }
 }
