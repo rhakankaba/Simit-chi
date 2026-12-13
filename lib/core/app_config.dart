@@ -31,11 +31,10 @@ class AppConfig {
   AppConfig._();
 
   /// Web sitenizdeki gerçek Gizlilik Politikası URL'si.
-  /// Boş bırakılırsa uygulama içindeki "Gizlilik Politikasını Aç" butonu gizlenir.
-  /// İsteğe bağlı olarak `--dart-define=PRIVACY_POLICY_URL=https://...` ile de verilebilir.
+  /// İsteğe bağlı olarak `--dart-define=PRIVACY_POLICY_URL=https://...` ile geçersiz kılınabilir.
   static const String privacyPolicyUrl = String.fromEnvironment(
     'PRIVACY_POLICY_URL',
-    defaultValue: '',
+    defaultValue: 'https://rhakankaba.github.io/simit-chi/',
   );
 
   /// Google resmi TEST ödüllü reklam birimi kimlikleri (yalnızca debug modda kullanılır).
