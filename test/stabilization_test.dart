@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math';
 import 'dart:ui' as ui;
 
@@ -7,6 +8,7 @@ import 'package:simit_chi/data/level_catalog.dart';
 import 'package:simit_chi/data/mahalle_maci_level_catalog.dart';
 import 'package:simit_chi/data/repositories/progress_repository.dart';
 import 'package:simit_chi/data/services/asker_ugurlama_audio_service.dart';
+import 'package:simit_chi/data/services/background_music_service.dart';
 import 'package:simit_chi/data/services/interstitial_ad_service.dart';
 import 'package:simit_chi/data/services/mahalle_maci_audio_service.dart';
 import 'package:simit_chi/data/vapur_level_catalog.dart';
@@ -271,6 +273,38 @@ void main() {
         AnitkabirViewModel.farewellMessageFor(''),
         'Yolun açık olsun simitçi. Oynadığın için teşekkürler!',
       );
+    },
+  );
+
+  test(
+    'Arkaplan muzigi dosyasi mevcut ve BackgroundMusicService ses/susturma kurallarina uyar',
+    () async {
+      final bgmFile = File('assets/${BackgroundMusicService.themeAsset}');
+      expect(bgmFile.existsSync(), isTrue);
+      expect(bgmFile.lengthSync(), greaterThan(100000));
+
+      final bgm = BackgroundMusicService.instance;
+      bgm.resetStateForTest();
+      expect(bgm.shouldPlay, isTrue);
+
+      await bgm.setEnabled(false);
+      expect(bgm.shouldPlay, isFalse);
+
+      await bgm.setEnabled(true);
+      expect(bgm.shouldPlay, isTrue);
+
+      await bgm.setSuppressed(true);
+      expect(bgm.shouldPlay, isFalse);
+
+      await bgm.setSuppressed(false);
+      expect(bgm.shouldPlay, isTrue);
+
+      await bgm.onAppBackgrounded();
+      expect(bgm.shouldPlay, isFalse);
+
+      await bgm.onAppResumed();
+      expect(bgm.shouldPlay, isTrue);
+      bgm.resetStateForTest();
     },
   );
 }

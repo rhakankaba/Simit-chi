@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'data/repositories/progress_repository.dart';
+import 'data/services/background_music_service.dart';
 import 'data/services/interstitial_ad_service.dart';
 import 'data/services/rewarded_ad_service.dart';
 import 'data/services/sprite_cache.dart';
@@ -65,10 +66,16 @@ class SimitChiApp extends StatefulWidget {
   State<SimitChiApp> createState() => _SimitChiAppState();
 }
 
-class _SimitChiAppState extends State<SimitChiApp> {
+class _SimitChiAppState extends State<SimitChiApp> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(
+      widget.progressRepository.getSoundEnabled().then(
+        (enabled) => BackgroundMusicService.instance.setEnabled(enabled),
+      ),
+    );
     // Reklam onay formu (UMP) ve SDK başlatması ilk kare çizildikten sonra tetiklenir.
     if (widget.initializeAdsOnFirstFrame) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -82,24 +89,48 @@ class _SimitChiAppState extends State<SimitChiApp> {
   }
 
   @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached) {
+      unawaited(BackgroundMusicService.instance.onAppBackgrounded());
+    } else if (state == AppLifecycleState.resumed) {
+      unawaited(BackgroundMusicService.instance.onAppResumed());
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Simit-chi',
-      debugShowCheckedModeBanner: false,
-      theme: KiraathaneTheme.themeData,
-      builder: (context, child) {
-        final mq = MediaQuery.of(context);
-        return MediaQuery(
-          data: mq.copyWith(
-            textScaler: mq.textScaler.clamp(
-              minScaleFactor: 0.85,
-              maxScaleFactor: 1.20,
-            ),
-          ),
-          child: child ?? const SizedBox.shrink(),
-        );
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (_) {
+        unawaited(BackgroundMusicService.instance.ensurePlaying());
       },
-      home: SplashScreen(progressRepository: widget.progressRepository),
+      child: MaterialApp(
+        title: 'Simit-chi',
+        debugShowCheckedModeBanner: false,
+        theme: KiraathaneTheme.themeData,
+        builder: (context, child) {
+          final mq = MediaQuery.of(context);
+          return MediaQuery(
+            data: mq.copyWith(
+              textScaler: mq.textScaler.clamp(
+                minScaleFactor: 0.85,
+                maxScaleFactor: 1.20,
+              ),
+            ),
+            child: child ?? const SizedBox.shrink(),
+          );
+        },
+        home: SplashScreen(progressRepository: widget.progressRepository),
+      ),
     );
   }
 }
