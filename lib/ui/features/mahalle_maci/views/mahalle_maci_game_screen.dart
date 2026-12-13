@@ -5,6 +5,7 @@ import 'package:flutter/scheduler.dart';
 
 import '../../../../data/mahalle_maci_level_catalog.dart';
 import '../../../../data/repositories/progress_repository.dart';
+import '../../../../data/services/menu_music_service.dart';
 import '../../../../data/services/mahalle_maci_audio_service.dart';
 import '../../../../data/services/interstitial_ad_service.dart';
 import '../../../../data/services/rewarded_ad_service.dart';
@@ -58,6 +59,7 @@ class _MahalleMaciGameScreenState extends State<MahalleMaciGameScreen>
   @override
   void initState() {
     super.initState();
+    MenuMusicService.instance.enterGameplay();
     WidgetsBinding.instance.addObserver(this);
     _audioService = MahalleMaciAudioService(
       enabled: widget.initialSoundEnabled,
@@ -101,6 +103,7 @@ class _MahalleMaciGameScreenState extends State<MahalleMaciGameScreen>
 
   @override
   void dispose() {
+    MenuMusicService.instance.exitGameplay();
     WidgetsBinding.instance.removeObserver(this);
     _ticker.dispose();
     _vm.dispose();

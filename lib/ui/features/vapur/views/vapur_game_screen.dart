@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../../../../data/repositories/progress_repository.dart';
+import '../../../../data/services/menu_music_service.dart';
 import '../../../../data/services/interstitial_ad_service.dart';
 import '../../../../data/services/rewarded_ad_service.dart';
 import '../../../../data/services/score_share_service.dart';
@@ -53,6 +54,7 @@ class _VapurGameScreenState extends State<VapurGameScreen>
   @override
   void initState() {
     super.initState();
+    MenuMusicService.instance.enterGameplay();
     WidgetsBinding.instance.addObserver(this);
     _audioService = VapurAudioService(enabled: widget.initialSoundEnabled);
     _rewardedAdService = GoogleRewardedAdService();
@@ -129,6 +131,7 @@ class _VapurGameScreenState extends State<VapurGameScreen>
 
   @override
   void dispose() {
+    MenuMusicService.instance.exitGameplay();
     WidgetsBinding.instance.removeObserver(this);
     _ticker.dispose();
     _vm.dispose();

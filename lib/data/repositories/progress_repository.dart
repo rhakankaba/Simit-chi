@@ -1,7 +1,10 @@
 import 'package:flutter/foundation.dart';
+import 'dart:async';
+
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/app_config.dart';
+import '../services/menu_music_service.dart';
 import '../../domain/models/cosmetics.dart';
 import '../../domain/models/daily_quest.dart';
 import '../../domain/models/level_progress.dart';
@@ -18,6 +21,7 @@ class ProgressRepository {
   static const _keyUnlockedLevel = 'unlocked_level';
   static const _keyAimAssist = 'aim_assist';
   static const _keySoundEnabled = 'sound_enabled';
+  static const _keyMenuMusicEnabled = 'menu_music_enabled';
   static const _keyTutorialSeen = 'tutorial_seen';
   static const _keyIntroSeen = 'intro_seen';
   static const _keyPlayerUsername = 'player_username';
@@ -178,6 +182,17 @@ class ProgressRepository {
   Future<void> setSoundEnabled(bool enabled) async {
     final prefs = await _ensurePrefs();
     await prefs.setBool(_keySoundEnabled, enabled);
+  }
+
+  Future<bool> getMenuMusicEnabled() async {
+    final prefs = await _ensurePrefs();
+    return prefs.getBool(_keyMenuMusicEnabled) ?? true;
+  }
+
+  Future<void> setMenuMusicEnabled(bool enabled) async {
+    final prefs = await _ensurePrefs();
+    await prefs.setBool(_keyMenuMusicEnabled, enabled);
+    unawaited(MenuMusicService.instance.setEnabled(enabled));
   }
 
   Future<bool> getTutorialSeen() async {

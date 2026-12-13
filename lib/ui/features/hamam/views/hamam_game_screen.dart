@@ -5,6 +5,7 @@ import 'package:flutter/scheduler.dart';
 
 import '../../../../data/hamam_level_catalog.dart';
 import '../../../../data/repositories/progress_repository.dart';
+import '../../../../data/services/menu_music_service.dart';
 import '../../../../data/services/hamam_audio_service.dart';
 import '../../../../data/services/interstitial_ad_service.dart';
 import '../../../../data/services/rewarded_ad_service.dart';
@@ -56,6 +57,7 @@ class _HamamGameScreenState extends State<HamamGameScreen>
   @override
   void initState() {
     super.initState();
+    MenuMusicService.instance.enterGameplay();
     WidgetsBinding.instance.addObserver(this);
     _audioService = HamamAudioService(enabled: widget.initialSoundEnabled);
     _rewardedAdService = GoogleRewardedAdService();
@@ -95,6 +97,7 @@ class _HamamGameScreenState extends State<HamamGameScreen>
 
   @override
   void dispose() {
+    MenuMusicService.instance.exitGameplay();
     WidgetsBinding.instance.removeObserver(this);
     _ticker.dispose();
     _vm.dispose();

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../../../../data/repositories/progress_repository.dart';
+import '../../../../data/services/menu_music_service.dart';
 import '../../../../data/services/anitkabir_audio_service.dart';
 import '../../../../domain/mechanics/throw_mechanics.dart';
 import '../../../../domain/models/anitkabir_models.dart';
@@ -57,6 +58,7 @@ class _AnitkabirGameScreenState extends State<AnitkabirGameScreen>
     if (_playerUsername.isEmpty) {
       _loadPlayerUsername();
     }
+    MenuMusicService.instance.enterGameplay();
     WidgetsBinding.instance.addObserver(this);
     _audio = AnitkabirAudioService(enabled: widget.initialSoundEnabled);
     _vm = AnitkabirViewModel(
@@ -102,6 +104,7 @@ class _AnitkabirGameScreenState extends State<AnitkabirGameScreen>
 
   @override
   void dispose() {
+    MenuMusicService.instance.exitGameplay();
     WidgetsBinding.instance.removeObserver(this);
     _ticker.dispose();
     _vm.dispose();

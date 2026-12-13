@@ -13,6 +13,7 @@ import '../../../../data/pazar_level_catalog.dart';
 import '../../../../data/piknik_level_catalog.dart';
 import '../../../../data/repositories/progress_repository.dart';
 import '../../../../data/services/ad_consent_service.dart';
+import '../../../../data/services/menu_music_service.dart';
 import '../../../../data/vapur_level_catalog.dart';
 import '../../../../domain/models/cosmetics.dart';
 import '../../../core/theme.dart';
@@ -84,6 +85,7 @@ class _HomeScreenState extends State<HomeScreen> {
   int _endlessBest = 0;
   bool _aimAssist = true;
   bool _soundEnabled = true;
+  bool _menuMusicEnabled = true;
   bool _tutorialSeen = false;
   bool _privacyOptionsRequired = false;
   bool _celebrationDialogOpen = false;
@@ -166,6 +168,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final endlessBest = await widget.progressRepository.getEndlessBestScore();
     final assist = await widget.progressRepository.getAimAssist();
     final sound = await widget.progressRepository.getSoundEnabled();
+    final menuMusic = await widget.progressRepository.getMenuMusicEnabled();
     final tutSeen = await widget.progressRepository.getTutorialSeen();
     final playerUsername = await widget.progressRepository.getPlayerUsername();
     final loadout = await widget.progressRepository.loadCosmeticLoadout();
@@ -203,15 +206,23 @@ class _HomeScreenState extends State<HomeScreen> {
       _playerUsername = playerUsername;
       _aimAssist = assist;
       _soundEnabled = sound;
+      _menuMusicEnabled = menuMusic;
       _tutorialSeen = tutSeen;
       _privacyOptionsRequired = privacyOptionsReq;
       _loadout = loadout;
     });
+    MenuMusicService.instance.setEnabled(menuMusic);
     if (newlyUnlocked.isNotEmpty && !_celebrationDialogOpen) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _showUnlockCelebration(newlyUnlocked);
       });
     }
+  }
+
+  Future<void> _toggleMenuMusic() async {
+    final next = !_menuMusicEnabled;
+    setState(() => _menuMusicEnabled = next);
+    await widget.progressRepository.setMenuMusicEnabled(next);
   }
 
   Future<void> _showUnlockCelebration(
@@ -708,47 +719,98 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        if (_playerUsername.isNotEmpty) ...[
-                          Container(
-                            key: const Key('home_player_username_bar'),
-                            width: double.infinity,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 10,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF26170E),
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(
-                                color: KiraathaneTheme.cardBorder,
-                                width: 1.2,
-                              ),
-                            ),
-                            child: Row(
-                              children: [
-                                const Icon(
-                                  Icons.person_rounded,
-                                  color: KiraathaneTheme.amberGold,
-                                  size: 20,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    'Hoş geldin, $_playerUsername!',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 13.5,
-                                      fontWeight: FontWeight.w800,
-                                      color: KiraathaneTheme.creamText,
-                                    ),
-                                  ),
-                                ),
-                              ],
+                        Container(
+                          key: const Key('home_player_username_bar'),
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF26170E),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: KiraathaneTheme.cardBorder,
+                              width: 1.2,
                             ),
                           ),
-                          const SizedBox(height: 12),
-                        ],
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.person_rounded,
+                                color: KiraathaneTheme.amberGold,
+                                size: 20,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  _playerUsername.isNotEmpty
+                                      ? 'Hoş geldin, $_playerUsername!'
+                                      : 'Simit-chi',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: KiraathaneTheme.creamText,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              InkWell(
+                                key: const Key('home_menu_music_toggle'),
+                                borderRadius: BorderRadius.circular(10),
+                                onTap: _toggleMenuMusic,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: _menuMusicEnabled
+                                        ? KiraathaneTheme.amberGold.withValues(
+                                            alpha: 0.16,
+                                          )
+                                        : Colors.white.withValues(alpha: 0.06),
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: _menuMusicEnabled
+                                          ? KiraathaneTheme.amberGold
+                                          : KiraathaneTheme.cardBorder,
+                                      width: 1.1,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        _menuMusicEnabled
+                                            ? Icons.volume_up_rounded
+                                            : Icons.volume_off_rounded,
+                                        color: _menuMusicEnabled
+                                            ? KiraathaneTheme.amberGold
+                                            : KiraathaneTheme.warmSubtext,
+                                        size: 17,
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        _menuMusicEnabled ? 'Müzik' : 'Sessiz',
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w800,
+                                          color: _menuMusicEnabled
+                                              ? const Color(0xFFFDE68A)
+                                              : KiraathaneTheme.warmSubtext,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 12),
                         // İki Ana Bölüm Kartı: 1) Kıraathane  2) Kadıköy–Beşiktaş Vapuru
                         Container(
                           width: double.infinity,

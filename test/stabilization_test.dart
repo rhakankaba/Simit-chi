@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math';
 import 'dart:ui' as ui;
 
@@ -9,6 +10,7 @@ import 'package:simit_chi/data/repositories/progress_repository.dart';
 import 'package:simit_chi/data/services/asker_ugurlama_audio_service.dart';
 import 'package:simit_chi/data/services/interstitial_ad_service.dart';
 import 'package:simit_chi/data/services/mahalle_maci_audio_service.dart';
+import 'package:simit_chi/data/services/menu_music_service.dart';
 import 'package:simit_chi/data/vapur_level_catalog.dart';
 import 'package:simit_chi/domain/models/asker_ugurlama_models.dart';
 import 'package:simit_chi/domain/models/vapur_models.dart';
@@ -271,6 +273,51 @@ void main() {
         AnitkabirViewModel.farewellMessageFor(''),
         'Yolun açık olsun simitçi. Oynadığın için teşekkürler!',
       );
+    },
+  );
+
+  test(
+    'Menu muzigi dosyasi mevcut, bolume girince durur ve sessiz butonuyla kesilir',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final repo = ProgressRepository();
+
+      final file = File('assets/${MenuMusicService.assetPath}');
+      expect(file.existsSync(), isTrue);
+      expect(file.lengthSync(), greaterThan(1000000));
+
+      final music = MenuMusicService.instance;
+      music.resetStateForTest();
+      await music.ensurePlaying();
+      expect(music.isPlaying, isTrue);
+
+      // Oyuncu bolume girdiginde muzik aninda kapanir
+      await music.enterGameplay();
+      expect(music.isInGameplay, isTrue);
+      expect(music.shouldPlay, isFalse);
+      expect(music.isPlaying, isFalse);
+
+      // Sonraki seviyeye geciste (pushReplacement) arada acilmaz
+      await music.enterGameplay();
+      await music.exitGameplay();
+      expect(music.isInGameplay, isTrue);
+      expect(music.isPlaying, isFalse);
+
+      // Menuye donunce tekrar baslar
+      await music.exitGameplay();
+      expect(music.isInGameplay, isFalse);
+      expect(music.isPlaying, isTrue);
+
+      // Menudeki sessize alma butonu muzigi keser ve kaydeder
+      await repo.setMenuMusicEnabled(false);
+      expect(await repo.getMenuMusicEnabled(), isFalse);
+      expect(music.isEnabled, isFalse);
+      expect(music.isPlaying, isFalse);
+
+      await repo.setMenuMusicEnabled(true);
+      expect(music.isEnabled, isTrue);
+      expect(music.isPlaying, isTrue);
+      music.resetStateForTest();
     },
   );
 }
