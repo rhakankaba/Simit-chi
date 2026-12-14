@@ -6,13 +6,19 @@ workflows:
     integrations:
       app_store_connect: Codemagic
     environment:
-      ios_signing:
-        distribution_type: app_store
-        bundle_identifier: com.simitchi.app
+      vars:
+        BUNDLE_ID: "com.simitchi.app"
       flutter: 3.47.0
       xcode: latest
       cocoapods: default
     scripts:
+      - name: Set up keychain & auto-create Apple signing files
+        script: |
+          keychain initialize
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --create
+          keychain add-certificates
       - name: Get Flutter packages
         script: flutter pub get
       - name: Prepare iOS project & CocoaPods
