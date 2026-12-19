@@ -1,0 +1,79 @@
+name: iOS App Store Release
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-and-upload-ios:
+    name: Build & Upload Signed iOS IPA
+    runs-on: macos-latest
+    timeout-minutes: 45
+
+    env:
+      BUNDLE_ID: com.simitchi.app
+      APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ secrets.APP_STORE_CONNECT_KEY_IDENTIFIER }}
+      APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+      APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter 3.47.0
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.0"
+          channel: stable
+          cache: true
+
+      - name: Install codemagic-cli-tools
+        run: pip3 install --upgrade codemagic-cli-tools
+
+      - name: Verify App Store Connect secrets
+        run: |
+          if [ -z "$APP_STORE_CONNECT_KEY_IDENTIFIER" ] || [ -z "$APP_STORE_CONNECT_ISSUER_ID" ] || [ -z "$APP_STORE_CONNECT_PRIVATE_KEY" ]; then
+            echo "ERROR: Missing App Store Connect GitHub Secrets!"
+            exit 1
+          fi
+
+      - name: Set up keychain & Apple signing files
+        run: |
+          keychain initialize
+          openssl genrsa -out /tmp/cert_key.pem 2048
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --certificate-key=@file:/tmp/cert_key.pem \
+            --create
+          keychain add-certificates
+
+      - name: Get Flutter packages & CocoaPods
+        run: |
+          flutter pub get
+          flutter precache --ios
+          flutter build ios --config-only --no-codesign
+          if [ -f ios/Podfile ]; then
+            (cd ios && pod install)
+          fi
+
+      - name: Configure Xcode code signing
+        run: |
+          xcode-project use-profiles --export-options-plist=/tmp/export_options.plist
+
+      - name: Build signed iOS IPA
+        run: |
+          flutter build ipa --release \
+            --export-options-plist=/tmp/export_options.plist
+
+      - name: Upload IPA to App Store Connect
+        run: |
+          app-store-connect publish \
+            --path "build/ios/ipa/*.ipa"
+
+      - name: Upload IPA artifact backup
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: simit-chi-ios-ipa
+          path: build/ios/ipa/*.ipa
+          retention-days: 7
+          if-no-files-found: ignore
