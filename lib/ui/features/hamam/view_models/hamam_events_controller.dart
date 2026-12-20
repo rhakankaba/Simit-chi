@@ -79,6 +79,17 @@ extension HamamEventsController on HamamViewModel {
 
     _combo++;
     if (_combo > _bestCombo) _bestCombo = _combo;
+    if (_combo > 0 &&
+        _combo % 5 == 0 &&
+        _lives < SharedThrowMechanics.maxLivesWithBonus) {
+      _lives++;
+      _addBanner(
+        const Offset(195.0, 560.0),
+        '${_combo}x KOMBO! +1 ♥',
+        const Color(0xFF4ADE80),
+        1.2,
+      );
+    }
     _servedCount++;
     if (hit.isSwimmer) _swimmersServedCount++;
     _playerHappyTimer = 0.85;
@@ -376,6 +387,7 @@ extension HamamEventsController on HamamViewModel {
   void _loseLife(Offset pos, String text) {
     _combo = 0;
     _lives--;
+    lifeLossTracker.record(text);
     _playerSadTimer = 0.9;
     _playerHappyTimer = 0.0;
     _addBanner(pos, text, const Color(0xFFF87171), 1.02);
@@ -396,6 +408,7 @@ extension HamamEventsController on HamamViewModel {
     if (!canUseRewardedRevive) return false;
     _rewardedReviveUsed = true;
     _lives = 1;
+    lifeLossTracker.clearActiveBanner();
     _phase = GamePhase.playing;
     _isCharging = false;
     _isThrowCancelled = false;

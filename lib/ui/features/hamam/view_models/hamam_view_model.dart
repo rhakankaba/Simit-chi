@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import '../../../core/life_feedback_widgets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
@@ -80,6 +81,7 @@ class HamamViewModel extends ChangeNotifier {
   GamePhase _phase = GamePhase.ready;
   int _score = 0;
   int _lives = SharedThrowMechanics.maxLives;
+  final LifeLossTracker lifeLossTracker = LifeLossTracker();
   int _combo = 0;
   int _bestCombo = 0;
   int _servedCount = 0;
@@ -272,6 +274,7 @@ class HamamViewModel extends ChangeNotifier {
   }
 
   void startLevel() {
+    lifeLossTracker.reset();
     if (_phase == GamePhase.ready) {
       _phase = GamePhase.playing;
     } else {
@@ -283,6 +286,7 @@ class HamamViewModel extends ChangeNotifier {
   }
 
   void restartLevel() {
+    lifeLossTracker.reset();
     _resetInternal(startPlaying: true);
     audioPlayer?.startWaterAmbience();
     audioPlayer?.playTasSplash();
@@ -477,7 +481,10 @@ class HamamViewModel extends ChangeNotifier {
     for (final b in _bathers) {
       if (b.status != HamamBatherStatus.waiting) continue;
       final d = (land - b.position).distance;
-      if (d <= b.hitRadius + radiusOffset && d < bestDist) {
+      if (d <=
+              b.hitRadius * SharedThrowMechanics.globalHitRadiusMultiplier +
+                  radiusOffset &&
+          d < bestDist) {
         bestDist = d;
         best = b;
       }
@@ -488,6 +495,7 @@ class HamamViewModel extends ChangeNotifier {
   void tick(double dt) {
     if (_phase != GamePhase.playing) return;
     final safeDt = dt.clamp(0.0, 0.05);
+    lifeLossTracker.tick(safeDt);
     _elapsedTime += safeDt;
 
     // Peştemal ekranı kapatmışken süre ve sabır yarı hızda akar!
@@ -609,7 +617,8 @@ class HamamViewModel extends ChangeNotifier {
             }
           } else {
             // Kurna müşterisi: sabrı biterse 1 can gider (peştemal/tellak varken yarı hız!)
-            b.patienceLeft -= safeDt * patienceFactor;
+            b.patienceLeft -=
+            safeDt * patienceFactor * SharedThrowMechanics.globalTempoEase;
             if (b.patienceLeft <= 0) {
               b.patienceLeft = 0;
               b.status = HamamBatherStatus.left;

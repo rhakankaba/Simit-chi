@@ -13,7 +13,10 @@ extension GameSimitResolution on GameViewModel {
         final dCenter = (landingPoint - seat.seatCenter).distance;
         final dPlate = (landingPoint - seat.plateOffset).distance;
         final d = min(dCenter, dPlate);
-        if (d <= seat.hitRadius && d < bestDistance) {
+        if (d <=
+                seat.hitRadius *
+                    SharedThrowMechanics.globalHitRadiusMultiplier &&
+            d < bestDistance) {
           bestDistance = d;
           bestSeat = seat;
         }
@@ -43,13 +46,27 @@ extension GameSimitResolution on GameViewModel {
 
     final hitSeat = findHitSeat(land);
     final dCayci = (land - _cayci.position).distance;
-    final hitCayci = _cayci.canCatchSimit && dCayci <= _cayci.hitRadius;
+    final hitCayci =
+        _cayci.canCatchSimit &&
+        dCayci <=
+            _cayci.hitRadius * SharedThrowMechanics.globalHitRadiusMultiplier;
 
     // Hareket halindeki çaycıya isabet ettiyse (veya masadan daha yakınsa): 2x PUAN + "ÇAYLAAAR!"
     if (hitCayci &&
         (hitSeat == null || dCayci <= (land - hitSeat.seatCenter).distance)) {
       _combo++;
       if (_combo > _bestCombo) _bestCombo = _combo;
+      if (_combo > 0 &&
+          _combo % 5 == 0 &&
+          _lives < GameViewModel.maxLivesWithBonus) {
+        _lives++;
+        _addBanner(
+          Offset(GameViewModel.playerPos.dx, GameViewModel.playerPos.dy - 54),
+          '${_combo}x KOMBO! +1 ♥',
+          const Color(0xFF4ADE80),
+          1.2,
+        );
+      }
       _servedCount++;
       _cayciHitsCount++;
       if (simit.isGolden) _goldenServedCount++;
@@ -61,10 +78,14 @@ extension GameSimitResolution on GameViewModel {
 
       final shout = _voicePlayer?.playCayciShout();
       _cayci.hitCooldown = 1.9;
-      _cayci.simitsCaughtTowardsTea++;
+      final canGrantBonusTea = level.levelNumber >= 5;
+      if (canGrantBonusTea) {
+        _cayci.simitsCaughtTowardsTea++;
+      }
 
-      if (_cayci.simitsCaughtTowardsTea >= GameViewModel.simitsForBonusTea) {
-        // 2. isabet: Çaycı hemen sana sıcak çay getirir ve +1 hak verir!
+      if (canGrantBonusTea &&
+          _cayci.simitsCaughtTowardsTea >= GameViewModel.simitsForBonusTea) {
+        // 2. isabet (5. seviye ve sonrası): Çaycı hemen sana sıcak çay getirir ve +1 hak verir!
         _cayci.simitsCaughtTowardsTea = 0;
         _cayci.deliveringTeaToPlayer = true;
         _cayci.targetEmptySeat = null;
@@ -83,7 +104,9 @@ extension GameSimitResolution on GameViewModel {
         _cayci.speechTimer = 1.9;
         _addBanner(
           Offset(_cayci.position.dx, _cayci.position.dy - 30),
-          'ÇAYLAAAR! 2x +$gained (${_cayci.simitsCaughtTowardsTea}/${GameViewModel.simitsForBonusTea} ☕)',
+          canGrantBonusTea
+              ? 'ÇAYLAAAR! 2x +$gained (${_cayci.simitsCaughtTowardsTea}/${GameViewModel.simitsForBonusTea} ☕)'
+              : 'ÇAYLAAAR! 2x +$gained',
           const Color(0xFF38BDF8),
           1.15,
         );
@@ -121,6 +144,17 @@ extension GameSimitResolution on GameViewModel {
       final table = _tables[hitSeat.tableId];
       _combo++;
       if (_combo > _bestCombo) _bestCombo = _combo;
+      if (_combo > 0 &&
+          _combo % 5 == 0 &&
+          _lives < GameViewModel.maxLivesWithBonus) {
+        _lives++;
+        _addBanner(
+          Offset(GameViewModel.playerPos.dx, GameViewModel.playerPos.dy - 54),
+          '${_combo}x KOMBO! +1 ♥',
+          const Color(0xFF4ADE80),
+          1.2,
+        );
+      }
       _servedCount++;
       if (simit.isGolden) _goldenServedCount++;
 

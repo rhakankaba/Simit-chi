@@ -95,7 +95,7 @@ class SeagullCatalog {
   static const SeagullArchetype reis = SeagullArchetype(
     type: SeagullType.reis,
     name: 'Reis Martı',
-    description: 'Nadir ve iri — doymak için 2 simit ister!',
+    description: 'Nadir ve iri — 2 simit ulaştırırsan +1 Can verir!',
     patienceSeconds: 14.5,
     basePoints: 320,
     moveSpeed: 30.0,

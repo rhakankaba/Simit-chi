@@ -13,6 +13,7 @@ import '../../../../data/services/score_share_service.dart';
 import '../../../../domain/mechanics/throw_mechanics.dart';
 import '../../../../domain/models/cosmetics.dart';
 import '../../../../domain/models/pazar_models.dart';
+import '../../../core/life_feedback_widgets.dart';
 import '../../../core/rewarded_revive_button.dart';
 import '../../../core/single_touch_arena.dart';
 import '../../../core/theme.dart';
@@ -205,6 +206,15 @@ class _PazarGameScreenState extends State<PazarGameScreen>
                           ),
                         ),
                       ),
+                      Positioned(
+                        top: 56,
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        child: LifeLossOverlayListener(
+                          tracker: _vm.lifeLossTracker,
+                        ),
+                      ),
                       // Üst HUD çubuğu
                       ValueListenableBuilder<PazarHudSnapshot>(
                         valueListenable: _vm.hudNotifier,
@@ -250,137 +260,217 @@ class _PazarGameScreenState extends State<PazarGameScreen>
   }
 
   Widget _buildHudBar(PazarHudSnapshot hud) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-      decoration: BoxDecoration(
-        color: const Color(0xD91C120B),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFD97706)),
-      ),
-      child: Row(
-        children: [
-          InkWell(
-            onTap: _handleBackButton,
-            child: const Padding(
-              padding: EdgeInsets.all(3),
-              child: Icon(
-                Icons.arrow_back_rounded,
-                color: Colors.white,
-                size: 20,
-              ),
+    final shiftProgress = (1.0 -
+            (_vm.shiftTimeRemaining /
+                widget.level.shiftDurationSeconds.clamp(1.0, 999.0)))
+        .clamp(0.0, 1.0);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        decoration: BoxDecoration(
+          color: const Color(0xE61C120B),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFD97706), width: 1.4),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x66000000),
+              blurRadius: 8,
+              offset: Offset(0, 3),
             ),
-          ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Pazar B${widget.level.levelNumber}: ${widget.level.name}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFFFEF3C7),
-                  ),
-                ),
-                const SizedBox(height: 2),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  return Row(
                     children: [
-                      Text(
-                        '${hud.score} p',
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w900,
-                          color: Color(0xFFFBBF24),
-                        ),
-                      ),
-                      if (hud.combo >= 2) ...[
-                        const SizedBox(width: 6),
-                        Text(
-                          '${hud.combo}x',
-                          style: const TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w900,
-                            color: Color(0xFF4ADE80),
+                      InkWell(
+                        onTap: _handleBackButton,
+                        child: const Padding(
+                          padding: EdgeInsets.all(3),
+                          child: Icon(
+                            Icons.arrow_back_rounded,
+                            color: Colors.white,
+                            size: 22,
                           ),
                         ),
-                      ],
-                      const SizedBox(width: 8),
-                      Text(
-                        '⏱ ${hud.displaySeconds}s',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
-                          color: hud.displaySeconds <= 10
-                              ? const Color(0xFFF87171)
-                              : Colors.white70,
+                      ),
+                      const SizedBox(width: 5),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'Pazar B${widget.level.levelNumber}: ${widget.level.name}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFFFEF3C7),
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    '${hud.score} p',
+                                    style: const TextStyle(
+                                      fontSize: 16.5,
+                                      fontWeight: FontWeight.w900,
+                                      color: Color(0xFFFBBF24),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  HudLiveStars(
+                                    score: hud.score,
+                                    twoStarScore: widget.level.twoStarScore,
+                                    threeStarScore: widget.level.threeStarScore,
+                                    size: 14.5,
+                                  ),
+                                  if (hud.combo >= 2) ...[
+                                    const SizedBox(width: 5),
+                                    Text(
+                                      '${hud.combo}x',
+                                      style: const TextStyle(
+                                        fontSize: 12.0,
+                                        fontWeight: FontWeight.w900,
+                                        color: Color(0xFF4ADE80),
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 5),
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: constraints.maxWidth * 0.62,
+                        ),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4.5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: hud.displaySeconds <= 10
+                                      ? const Color(0xFF7F1D1D)
+                                      : const Color(0xFF3A2416),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: hud.displaySeconds <= 10
+                                        ? const Color(0xFFEF4444)
+                                        : const Color(0xFFD97706),
+                                    width: 1.2,
+                                  ),
+                                ),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      '${hud.displaySeconds}s',
+                                      style: TextStyle(
+                                        fontSize: 15.5,
+                                        fontWeight: FontWeight.w900,
+                                        height: 1.05,
+                                        color: hud.displaySeconds <= 10
+                                            ? const Color(0xFFFCA5A5)
+                                            : const Color(0xFFFEF3C7),
+                                      ),
+                                    ),
+                                    Text(
+                                      'Kalan',
+                                      style: TextStyle(
+                                        fontSize: 9.5,
+                                        fontWeight: FontWeight.w800,
+                                        height: 1.05,
+                                        color: hud.displaySeconds <= 10
+                                            ? const Color(0xFFFCA5A5)
+                                            : Colors.white70,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 5),
+                              HudLivesHearts(
+                                lives: hud.lives,
+                                baseMaxLives: SharedThrowMechanics.maxLives,
+                              ),
+                              const SizedBox(width: 4),
+                              InkWell(
+                                onTap: _vm.toggleSound,
+                                child: Padding(
+                                  padding: const EdgeInsets.all(3),
+                                  child: Icon(
+                                    hud.soundEnabled
+                                        ? Icons.volume_up_rounded
+                                        : Icons.volume_off_rounded,
+                                    size: 20,
+                                    color: Colors.white70,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 2),
+                              InkWell(
+                                onTap: _vm.toggleAimAssist,
+                                child: Padding(
+                                  padding: const EdgeInsets.all(3),
+                                  child: Icon(
+                                    hud.aimAssist
+                                        ? Icons.gps_fixed_rounded
+                                        : Icons.gps_off_rounded,
+                                    size: 20,
+                                    color: hud.aimAssist
+                                        ? const Color(0xFF4ADE80)
+                                        : Colors.white38,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 2),
+                              InkWell(
+                                onTap: hud.phase == GamePhase.playing
+                                    ? _vm.pauseGame
+                                    : null,
+                                child: const Padding(
+                                  padding: EdgeInsets.all(3),
+                                  child: Icon(
+                                    Icons.pause_rounded,
+                                    size: 21,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 4),
-          // Canlar (+1 hak kedisiyle 4-5 cana çıkabilir!)
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: List.generate(
-              hud.lives > SharedThrowMechanics.maxLives
-                  ? hud.lives
-                  : SharedThrowMechanics.maxLives,
-              (i) => Icon(
-                i < hud.lives
-                    ? Icons.favorite_rounded
-                    : Icons.favorite_border_rounded,
-                size: 16,
-                color: i < hud.lives ? const Color(0xFFEF4444) : Colors.white24,
+                  );
+                },
               ),
             ),
-          ),
-          const SizedBox(width: 4),
-          InkWell(
-            onTap: _vm.toggleSound,
-            child: Padding(
-              padding: const EdgeInsets.all(3),
-              child: Icon(
-                hud.soundEnabled
-                    ? Icons.volume_up_rounded
-                    : Icons.volume_off_rounded,
-                size: 19,
-                color: Colors.white70,
-              ),
-            ),
-          ),
-          const SizedBox(width: 3),
-          InkWell(
-            onTap: _vm.toggleAimAssist,
-            child: Padding(
-              padding: const EdgeInsets.all(3),
-              child: Icon(
-                hud.aimAssist ? Icons.gps_fixed_rounded : Icons.gps_off_rounded,
-                size: 19,
-                color: hud.aimAssist ? const Color(0xFF4ADE80) : Colors.white38,
-              ),
-            ),
-          ),
-          const SizedBox(width: 3),
-          InkWell(
-            onTap: hud.phase == GamePhase.playing ? _vm.pauseGame : null,
-            child: const Padding(
-              padding: EdgeInsets.all(3),
-              child: Icon(Icons.pause_rounded, size: 20, color: Colors.white),
-            ),
-          ),
-        ],
+            HudShiftProgressBar(progress: shiftProgress),
+          ],
+        ),
       ),
     );
   }
@@ -427,6 +517,12 @@ class _PazarGameScreenState extends State<PazarGameScreen>
                 style: const TextStyle(fontSize: 13, color: Color(0xFFE7D8C1)),
               ),
               const SizedBox(height: 16),
+              ShiftGoalBanner(
+                bonusTip: widget.level.levelNumber >= 5
+                    ? 'Pazar Kedisi & 5x Kombo → +1 Can'
+                    : '5x Kombo (üst üste 5 isabet) → +1 Can',
+              ),
+              const SizedBox(height: 10),
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
@@ -546,6 +642,10 @@ class _PazarGameScreenState extends State<PazarGameScreen>
                 ),
               ],
               const SizedBox(height: 10),
+              if (!won) ...[
+                DefeatReasonsCard(reasons: _vm.lifeLossTracker.reasons),
+                const SizedBox(height: 10),
+              ],
               Text(
                 'Skor: ${_vm.score} • Servis: ${_vm.servedCount} kişi • En İyi Seri: ${_vm.bestCombo}x',
                 textAlign: TextAlign.center,

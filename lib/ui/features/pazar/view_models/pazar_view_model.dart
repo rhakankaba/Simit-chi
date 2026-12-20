@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import '../../../core/life_feedback_widgets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
@@ -52,6 +53,7 @@ class PazarViewModel extends ChangeNotifier {
   GamePhase _phase = GamePhase.ready;
   int _score = 0;
   int _lives = SharedThrowMechanics.maxLives;
+  final LifeLossTracker lifeLossTracker = LifeLossTracker();
   int _combo = 0;
   int _bestCombo = 0;
   int _servedCount = 0;
@@ -238,6 +240,7 @@ class PazarViewModel extends ChangeNotifier {
   }
 
   void startLevel() {
+    lifeLossTracker.reset();
     if (_phase == GamePhase.ready) {
       _phase = GamePhase.playing;
     } else {
@@ -249,6 +252,7 @@ class PazarViewModel extends ChangeNotifier {
   }
 
   void restartLevel() {
+    lifeLossTracker.reset();
     _resetInternal(startPlaying: true);
     audioPlayer?.startMarketAmbience();
     _triggerVendorShout();
@@ -395,7 +399,10 @@ class PazarViewModel extends ChangeNotifier {
     for (final c in _customers) {
       if (c.status != PazarCustomerStatus.waiting) continue;
       final d = (land - c.position).distance;
-      if (d <= c.hitRadius + radiusOffset && d < bestDist) {
+      if (d <=
+              c.hitRadius * SharedThrowMechanics.globalHitRadiusMultiplier +
+                  radiusOffset &&
+          d < bestDist) {
         bestDist = d;
         best = c;
       }
@@ -406,6 +413,7 @@ class PazarViewModel extends ChangeNotifier {
   void tick(double dt) {
     if (_phase != GamePhase.playing) return;
     final safeDt = dt.clamp(0.0, 0.05);
+    lifeLossTracker.tick(safeDt);
     _elapsedTime += safeDt;
 
     // 0. Tepsi stoğu, poz sayaçları ve bildirimler
@@ -532,7 +540,8 @@ class PazarViewModel extends ChangeNotifier {
             }
           }
 
-          c.patienceLeft -= safeDt * patienceFactor;
+          c.patienceLeft -=
+            safeDt * patienceFactor * SharedThrowMechanics.globalTempoEase;
           if (c.patienceLeft <= 0) {
             c.patienceLeft = 0;
             c.status = PazarCustomerStatus.left;

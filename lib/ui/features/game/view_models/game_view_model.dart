@@ -12,6 +12,7 @@ import '../../../../domain/models/game_entities.dart';
 import '../../../../domain/models/level_definition.dart';
 import '../../../../domain/models/seat_slot.dart';
 import '../../../../domain/models/uncle_archetype.dart';
+import '../../../core/life_feedback_widgets.dart';
 
 part 'game_simit_resolution.dart';
 part 'game_events_controller.dart';
@@ -187,7 +188,7 @@ class GameViewModel extends ChangeNotifier {
   static const Offset playerPos = Offset(195.0, 626.0);
   static const double minThrowDistance = 95.0;
   static const double maxThrowDistance = 485.0;
-  static const double chargeDurationSeconds = 1.15;
+  static const double chargeDurationSeconds = 1.35;
   static const int maxLives = 3;
   static const int maxLivesWithBonus = 5;
   static const int simitsForBonusTea = 2;
@@ -196,8 +197,8 @@ class GameViewModel extends ChangeNotifier {
   static const double gustDurationSeconds = 4.2;
   static const double gustPushSpeedPerSecond = 110.0;
   static const int maxTraySimits = 6;
-  static const double simitRefillIntervalSeconds = 1.5;
-  static const double throwCooldownSeconds = 0.4;
+  static const double simitRefillIntervalSeconds = 1.1;
+  static const double throwCooldownSeconds = 0.28;
   static const double cancelDragBelowPlayerOffset = 14.0;
   static const int cayciBasePoints = 150; // Hareketli çaycı 2x = 300 baz puan!
   static const Offset cayOcagiPoint = Offset(66.0, 140.0);
@@ -215,6 +216,7 @@ class GameViewModel extends ChangeNotifier {
   GamePhase _phase = GamePhase.ready;
   int _score = 0;
   int _lives = maxLives;
+  final LifeLossTracker lifeLossTracker = LifeLossTracker();
   int _combo = 0;
   int _bestCombo = 0;
   int _servedCount = 0;
@@ -423,10 +425,12 @@ class GameViewModel extends ChangeNotifier {
   void startLevel() {
     if (_phase == GamePhase.ready) {
       _phase = GamePhase.playing;
+      lifeLossTracker.reset();
       _sfxPlayer?.startAmbience();
       notifyListeners();
     } else {
       _resetInternal(startPlaying: true);
+      lifeLossTracker.reset();
       _sfxPlayer?.startAmbience();
       notifyListeners();
     }
@@ -434,6 +438,7 @@ class GameViewModel extends ChangeNotifier {
 
   void restartLevel() {
     _resetInternal(startPlaying: true);
+    lifeLossTracker.reset();
     _sfxPlayer?.startAmbience();
     notifyListeners();
   }
@@ -463,6 +468,7 @@ class GameViewModel extends ChangeNotifier {
     if (!canUseRewardedRevive) return false;
     _rewardedReviveUsed = true;
     _lives = 1;
+    lifeLossTracker.clearActiveBanner();
     _phase = GamePhase.playing;
     _traySimits = maxTraySimits;
     _throwCooldownRemaining = 0.0;
@@ -604,6 +610,7 @@ class GameViewModel extends ChangeNotifier {
   void tick(double dt) {
     if (_phase != GamePhase.playing) return;
     final safeDt = dt.clamp(0.0, 0.05);
+    lifeLossTracker.tick(safeDt);
     _elapsedTime += safeDt;
     final fanSpeed = isFanGustActive
         ? 11.5
@@ -766,7 +773,7 @@ class GameViewModel extends ChangeNotifier {
 
         switch (seat.status) {
           case SeatStatus.drinking:
-            seat.teaLeft -= safeDt;
+            seat.teaLeft -= safeDt * SharedThrowMechanics.globalTempoEase;
             _updateUncleBehavior(seat, safeDt);
             if (seat.teaRatio < 0.35 && !seat.warnedUrgent) {
               seat.warnedUrgent = true;
@@ -785,6 +792,7 @@ class GameViewModel extends ChangeNotifier {
               _combo = 0;
               _lives--;
               _expiredTeaCount++;
+              lifeLossTracker.record('${seat.uncle?.name ?? 'Amca'} çayını bitirdi');
               final lines = seat.uncle!.sadLines;
               seat.speech = lines[_rng.nextInt(lines.length)];
               seat.speechTimer = 1.6;

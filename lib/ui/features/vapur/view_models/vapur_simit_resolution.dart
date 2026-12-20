@@ -13,7 +13,10 @@ extension VapurSimitResolution on VapurViewModel {
       final dBody = (land - g.position).distance;
       final dShadow = (land - g.targetShadowCenter).distance;
       final d = min(dBody, dShadow);
-      final effectiveRadius = g.hitRadius + bonusRadius + radiusOffset;
+      final effectiveRadius =
+          g.hitRadius * SharedThrowMechanics.globalHitRadiusMultiplier +
+          bonusRadius +
+          radiusOffset;
       if (d <= effectiveRadius && d < bestDist) {
         bestDist = d;
         best = g;
@@ -192,6 +195,35 @@ extension VapurSimitResolution on VapurViewModel {
 
     var extraBonus = 0;
     String? specialBanner;
+
+    // Reis Martı 2 simitle doyduğunda +1 Can bonusu verir!
+    if (hit.archetype.type == SeagullType.reis) {
+      if (_lives < SharedThrowMechanics.maxLivesWithBonus) {
+        _lives++;
+        specialBanner = 'REİS MARTI DOYDU! +1 ♥';
+        _showTopNotice(
+          'REİS MARTI DOYDU! +1 ♥',
+          const Color(0xFF4ADE80),
+          duration: 2.2,
+        );
+      } else {
+        extraBonus += 150;
+        specialBanner = 'REİS MARTI DOYDU! +150';
+      }
+    }
+
+    // 5x kombo serisinde tüm bölüm ve seviyelerde +1 Can bonusu!
+    if (_combo > 0 &&
+        _combo % 5 == 0 &&
+        _lives < SharedThrowMechanics.maxLivesWithBonus) {
+      _lives++;
+      _showTopNotice(
+        '${_combo}x KOMBO! +1 ♥',
+        const Color(0xFF4ADE80),
+        duration: 2.2,
+      );
+      specialBanner ??= '${_combo}x KOMBO! +1 ♥';
+    }
 
     if (airCatch) {
       extraBonus += VapurViewModel.airCatchBonus;

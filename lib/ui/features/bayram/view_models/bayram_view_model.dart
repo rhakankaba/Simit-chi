@@ -1,6 +1,8 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+
+import '../../../core/life_feedback_widgets.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../data/bayram_level_catalog.dart';
@@ -57,6 +59,7 @@ class BayramViewModel extends ChangeNotifier {
   GamePhase _phase = GamePhase.ready;
   int _score = 0;
   int _lives = SharedThrowMechanics.maxLives;
+  final LifeLossTracker lifeLossTracker = LifeLossTracker();
   int _combo = 0;
   int _bestCombo = 0;
   int _servedCount = 0;
@@ -266,6 +269,7 @@ class BayramViewModel extends ChangeNotifier {
   }
 
   void startLevel() {
+    lifeLossTracker.reset();
     if (_phase == GamePhase.ready) {
       _phase = GamePhase.playing;
     } else {
@@ -281,6 +285,7 @@ class BayramViewModel extends ChangeNotifier {
   }
 
   void restartLevel() {
+    lifeLossTracker.reset();
     _resetInternal(startPlaying: true);
     audioPlayer?.startAmbience();
     notifyListeners();
@@ -387,7 +392,10 @@ class BayramViewModel extends ChangeNotifier {
     for (final t in _targets) {
       if (t.status != BayramTargetStatus.waiting) continue;
       final d = (land - t.position).distance;
-      if (d <= t.hitRadius + radiusOffset && d < bestDist) {
+      if (d <=
+              t.hitRadius * SharedThrowMechanics.globalHitRadiusMultiplier +
+                  radiusOffset &&
+          d < bestDist) {
         bestDist = d;
         best = t;
       }
@@ -398,6 +406,7 @@ class BayramViewModel extends ChangeNotifier {
   void tick(double dt) {
     if (_phase != GamePhase.playing || _activeTip != null) return;
     final safeDt = dt.clamp(0.0, 0.05);
+    lifeLossTracker.tick(safeDt);
     final patienceDt = safeDt * currentPatienceFlowFactor;
 
     _elapsedTime += safeDt;
@@ -504,7 +513,7 @@ class BayramViewModel extends ChangeNotifier {
           t.position = Offset(nx, ny);
         }
 
-        t.patienceLeft -= patienceDt;
+        t.patienceLeft -= patienceDt * SharedThrowMechanics.globalTempoEase;
         if (t.patienceLeft <= 0) {
           t.patienceLeft = 0;
           t.status = BayramTargetStatus.left;

@@ -157,6 +157,8 @@ class PazarLevelCatalog {
       threeStarScore: 1650,
       twoStarScore: 1050,
       isPilotReady: true,
+      hasBonusCat: true,
+      catSpawnChance: 0.40,
       zabitaIntervalSeconds: 10.5,
     ),
     // BÖLÜM 6 — Yan yana teyzeler + Acıkan pazarcılar!

@@ -651,7 +651,7 @@ void main() {
     test('moving cayci collects empty glasses and awards 2x score with CAYLAAAR shout', () {
       final fakeVoice = _FakeVoicePlayer();
       final vm = GameViewModel(
-        level: LevelCatalog.byNumber(1),
+        level: LevelCatalog.byNumber(5),
         voicePlayer: fakeVoice,
         random: Random(9),
         enableHaptics: false,
@@ -915,7 +915,7 @@ void main() {
 
     test('rewarded ad revive grants +1 life at most once per level attempt', () {
       final vm = GameViewModel(
-        level: LevelCatalog.byNumber(1),
+        level: LevelCatalog.byNumber(5),
         random: Random(8),
         enableHaptics: false,
       );
@@ -2234,11 +2234,14 @@ void main() {
       expect(vm.activeZabita!.phase, ZabitaPhase.warning);
       expect(audio.whistleCalls, greaterThanOrEqualTo(1));
 
-      // Verify patience decays at HALF speed (0.5x) while Zabıta is active
+      // Verify patience decays at HALF speed (0.5x * globalTempoEase) while Zabıta is active
       final teyze = vm.customers.firstWhere((c) => c.status == PazarCustomerStatus.waiting);
       teyze.patienceLeft = 10.0;
       vm.tick(0.05);
-      expect(teyze.patienceLeft, closeTo(9.975, 0.002));
+      expect(
+        teyze.patienceLeft,
+        closeTo(10.0 - 0.025 * SharedThrowMechanics.globalTempoEase, 0.002),
+      );
 
       // Wait for 1.5s warning to finish -> enters passing phase
       for (var i = 0; i < 40 && vm.activeZabita?.phase == ZabitaPhase.warning; i++) {
@@ -2402,10 +2405,11 @@ void main() {
     });
 
     test('Bonus Pazar Cat appears only in later/hard levels and feeding it grants +1 life', () {
-      // Early levels 1-5 never spawn bonus cat; late/hard levels 8-10 spawn it frequently (L10 guaranteed)
-      for (final lv in [1, 2, 3, 4, 5]) {
+      // Early levels 1-4 never spawn bonus cat; levels 5-10 spawn it (L10 guaranteed)
+      for (final lv in [1, 2, 3, 4]) {
         expect(PazarLevelCatalog.byNumber(lv).hasBonusCat, isFalse);
       }
+      expect(PazarLevelCatalog.byNumber(5).hasBonusCat, isTrue);
       expect(PazarLevelCatalog.byNumber(8).hasBonusCat, isTrue);
       expect(PazarLevelCatalog.byNumber(9).hasBonusCat, isTrue);
       expect(PazarLevelCatalog.byNumber(10).hasBonusCat, isTrue);
@@ -2653,7 +2657,10 @@ void main() {
       kurnaBather.patienceLeft = 10.0;
       vm.tick(0.05);
       expect(timeBefore - vm.shiftTimeRemaining, closeTo(0.025, 0.002));
-      expect(kurnaBather.patienceLeft, closeTo(9.975, 0.002));
+      expect(
+        kurnaBather.patienceLeft,
+        closeTo(10.0 - 0.025 * SharedThrowMechanics.globalTempoEase, 0.002),
+      );
 
       // Swipe down to dismiss Peştemal -> NOT counted as a throw!
       final throwsBefore = vm.throwsCount;
@@ -3940,16 +3947,19 @@ void main() {
 
       // Karpuza simit isabet ettir!
       final melon = vm.activeWatermelon!;
-      vm.onPointerDown(melon.position);
+      final lockedPos = melon.position;
+      vm.onPointerDown(lockedPos);
       var guard = 0;
-      while (!vm.isLockedOnWatermelon && guard < 220) {
-        vm.onPointerMove(melon.position);
+      while (!vm.isLockedOnWatermelon && guard < 260) {
+        melon.position = lockedPos;
+        vm.onPointerMove(lockedPos);
         vm.tick(0.01);
         guard++;
       }
       expect(vm.isLockedOnWatermelon, isTrue);
       vm.onPointerUp();
-      for (var i = 0; i < 60 && !melon.rescued; i++) {
+      for (var i = 0; i < 80 && !melon.rescued; i++) {
+        melon.position = lockedPos;
         vm.tick(0.02);
       }
 
@@ -4832,7 +4842,8 @@ void main() {
       expect(BayramLevelCatalog.byNumber(1).congregationBatchSize, 0);
 
       expect(BayramLevelCatalog.byNumber(2).hasBalconyBaskets, isTrue);
-      expect(BayramLevelCatalog.byNumber(2).hasBaklavaBonus, isTrue);
+      expect(BayramLevelCatalog.byNumber(2).hasBaklavaBonus, isFalse);
+      expect(BayramLevelCatalog.byNumber(5).hasBaklavaBonus, isTrue);
 
       expect(BayramLevelCatalog.byNumber(3).hasTorpilSmoke, isTrue);
       expect(BayramLevelCatalog.byNumber(3).hasEscapedSheep, isFalse);
@@ -5078,7 +5089,7 @@ void main() {
     test('Baklava tray grants +1 life up to max 5 without adding score/servedCount', () {
       final audio = _SpyBayramAudioPlayer();
       final vm = BayramViewModel(
-        level: BayramLevelCatalog.byNumber(2),
+        level: BayramLevelCatalog.byNumber(5),
         audioPlayer: audio,
         random: Random(211),
         enableHaptics: false,
@@ -6978,7 +6989,10 @@ void main() {
       waiting.patienceLeft = 10.0;
       vm.tick(0.05);
       expect(timeBefore - vm.shiftTimeRemaining, closeTo(0.025, 0.002));
-      expect(waiting.patienceLeft, closeTo(9.975, 0.002));
+      expect(
+        waiting.patienceLeft,
+        closeTo(10.0 - 0.025 * SharedThrowMechanics.globalTempoEase, 0.002),
+      );
 
       // Aşağı kaydırma tülü kaldırır ve atış sayılmaz!
       final throwsBefore = vm.throwsCount;

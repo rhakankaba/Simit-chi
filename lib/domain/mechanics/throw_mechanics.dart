@@ -15,13 +15,19 @@ class SharedThrowMechanics {
   static const Offset playerPos = Offset(195.0, 626.0);
   static const double minThrowDistance = 95.0;
   static const double maxThrowDistance = 485.0;
-  static const double chargeDurationSeconds = 1.15;
+  static const double chargeDurationSeconds = 1.35;
   static const int maxLives = 3;
   static const int maxLivesWithBonus = 5;
   static const int maxTraySimits = 6;
-  static const double simitRefillIntervalSeconds = 1.5;
-  static const double throwCooldownSeconds = 0.4;
+  static const double simitRefillIntervalSeconds = 1.1;
+  static const double throwCooldownSeconds = 0.28;
   static const double cancelDragBelowPlayerOffset = 14.0;
+
+  /// Tüm bölümlerde hedef isabet toleransı (+%18 daha rahat isabet).
+  static const double globalHitRadiusMultiplier = 1.18;
+
+  /// Tüm bölümlerde genel tempo/sabır gevşetmesi (%14 daha sakin akış).
+  static const double globalTempoEase = 0.86;
 
   /// Şarj oranına (`0..1`) göre fırlatma mesafesi (px).
   static double throwDistanceForCharge(double charge) =>

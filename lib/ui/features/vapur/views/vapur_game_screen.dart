@@ -14,6 +14,7 @@ import '../../../../domain/mechanics/throw_mechanics.dart';
 import '../../../../domain/models/cosmetics.dart';
 import '../../../../domain/models/vapur_models.dart';
 import '../../../../domain/models/vapur_rewards.dart';
+import '../../../core/life_feedback_widgets.dart';
 import '../../../core/rewarded_revive_button.dart';
 import '../../../core/single_touch_arena.dart';
 import '../../../core/theme.dart';
@@ -200,6 +201,9 @@ class _VapurGameScreenState extends State<VapurGameScreen>
                           fit: StackFit.expand,
                           children: [
                             gameCanvasChild!,
+                            LifeLossOverlayListener(
+                              tracker: _vm.lifeLossTracker,
+                            ),
                             if (hud.phase == GamePhase.ready)
                               _buildReadyOverlay(),
                             if (hud.phase == GamePhase.playing &&
@@ -252,171 +256,256 @@ class _VapurGameScreenState extends State<VapurGameScreen>
   Widget _buildTopHud(BuildContext context, VapurHudSnapshot hud) {
     final isLowTime =
         hud.displaySeconds <= 10 && hud.phase == GamePhase.playing;
+    final shiftProgress = hud.isBonusRush
+        ? 1.0
+        : (1.0 -
+                (_vm.shiftTimeRemaining /
+                    _vm.level.shiftDurationSeconds.clamp(1.0, 999.0)))
+            .clamp(0.0, 1.0);
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: const BoxDecoration(
         color: Color(0xFF0F2540),
         border: Border(
-          bottom: BorderSide(color: Color(0xFF1E4976), width: 1.5),
+          bottom: BorderSide(color: Color(0xFF38BDF8), width: 1.5),
         ),
-      ),
-      child: Row(
-        children: [
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            tooltip: 'Duraklat',
-            icon: const Icon(
-              Icons.pause_rounded,
-              color: KiraathaneTheme.creamText,
-            ),
-            onPressed: hud.phase == GamePhase.playing
-                ? _vm.pauseGame
-                : () => Navigator.of(context).pop(true),
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x66000000),
+            blurRadius: 8,
+            offset: Offset(0, 3),
           ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  _vm.level.isSpecialOptional
-                      ? 'Özel · ${_vm.level.name}'
-                      : 'Vapur B${_vm.level.levelNumber} · ${_vm.level.name}',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: Color(0xFFBAE6FD),
-                    fontWeight: FontWeight.w600,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        '${hud.score} p',
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                          color: KiraathaneTheme.creamText,
-                        ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 11),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                return Row(
+                  children: [
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: 34,
+                        minHeight: 34,
                       ),
-                      if (hud.combo >= 2) ...[
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 1.5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF0284C7),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text(
-                            '${hud.combo}x',
+                      tooltip: 'Duraklat',
+                      icon: const Icon(
+                        Icons.pause_rounded,
+                        size: 24,
+                        color: KiraathaneTheme.creamText,
+                      ),
+                      onPressed: hud.phase == GamePhase.playing
+                          ? _vm.pauseGame
+                          : () => Navigator.of(context).pop(true),
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            _vm.level.isSpecialOptional
+                                ? 'Özel · ${_vm.level.name}'
+                                : 'Vapur B${_vm.level.levelNumber} · ${_vm.level.name}',
                             style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
-                              color: Color(0xFFFEF08A),
+                              fontSize: 13.0,
+                              color: Color(0xFFBAE6FD),
+                              fontWeight: FontWeight.w700,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 1),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  '${hud.score} p',
+                                  style: const TextStyle(
+                                    fontSize: 19.5,
+                                    fontWeight: FontWeight.w900,
+                                    color: KiraathaneTheme.creamText,
+                                  ),
+                                ),
+                                const SizedBox(width: 5),
+                                HudLiveStars(
+                                  score: hud.score,
+                                  twoStarScore: _vm.level.twoStarScore,
+                                  threeStarScore: _vm.level.threeStarScore,
+                                ),
+                                if (hud.combo >= 2) ...[
+                                  const SizedBox(width: 6),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 1.5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF0284C7),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Text(
+                                      '${hud.combo}x',
+                                      style: const TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: Color(0xFFFEF08A),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
                           ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: constraints.maxWidth * 0.62,
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: hud.isBonusRush
+                                    ? const Color(0xFF78350F)
+                                    : (isLowTime
+                                        ? const Color(0xFF7F1D1D)
+                                        : const Color(0xFF1E3A5F)),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: hud.isBonusRush
+                                      ? const Color(0xFFFDE047)
+                                      : (isLowTime
+                                          ? const Color(0xFFEF4444)
+                                          : const Color(0xFF38BDF8)),
+                                  width: 1.3,
+                                ),
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        hud.isBonusRush
+                                            ? Icons.bolt_rounded
+                                            : Icons.timer_outlined,
+                                        size: 17,
+                                        color: hud.isBonusRush
+                                            ? const Color(0xFFFEF08A)
+                                            : (isLowTime
+                                                ? const Color(0xFFFCA5A5)
+                                                : KiraathaneTheme.creamText),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        '${hud.displaySeconds}s',
+                                        style: TextStyle(
+                                          fontSize: 17.5,
+                                          fontWeight: FontWeight.w900,
+                                          height: 1.05,
+                                          color: hud.isBonusRush
+                                              ? const Color(0xFFFEF08A)
+                                              : (isLowTime
+                                                  ? const Color(0xFFFCA5A5)
+                                                  : KiraathaneTheme.creamText),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 1.5),
+                                  Text(
+                                    hud.isBonusRush ? 'AKIN' : 'Kalan',
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w800,
+                                      height: 1.05,
+                                      color: (hud.isBonusRush
+                                              ? const Color(0xFFFEF08A)
+                                              : (isLowTime
+                                                  ? const Color(0xFFFCA5A5)
+                                                  : const Color(0xFFBAE6FD)))
+                                          .withValues(alpha: 0.95),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            HudLivesHearts(
+                              lives: hud.lives,
+                              baseMaxLives: SharedThrowMechanics.maxLives,
+                            ),
+                            const SizedBox(width: 4),
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(
+                                minWidth: 32,
+                                minHeight: 32,
+                              ),
+                              icon: Icon(
+                                hud.soundEnabled
+                                    ? Icons.volume_up_rounded
+                                    : Icons.volume_off_rounded,
+                                size: 21,
+                                color: hud.soundEnabled
+                                    ? KiraathaneTheme.creamText
+                                    : Colors.white54,
+                              ),
+                              onPressed: _vm.toggleSound,
+                            ),
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(
+                                minWidth: 32,
+                                minHeight: 32,
+                              ),
+                              icon: Icon(
+                                hud.aimAssist
+                                    ? Icons.gps_fixed_rounded
+                                    : Icons.gps_off_rounded,
+                                size: 21,
+                                color: hud.aimAssist
+                                    ? const Color(0xFF4ADE80)
+                                    : Colors.white54,
+                              ),
+                              onPressed: _vm.toggleAimAssist,
+                            ),
+                          ],
                         ),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              color: hud.isBonusRush
-                  ? const Color(0xFF78350F)
-                  : (isLowTime
-                        ? const Color(0xFF7F1D1D)
-                        : const Color(0xFF1E3A5F)),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: hud.isBonusRush
-                    ? const Color(0xFFFDE047)
-                    : (isLowTime
-                          ? const Color(0xFFEF4444)
-                          : const Color(0xFF38BDF8)),
-              ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  hud.isBonusRush ? Icons.bolt_rounded : Icons.timer_outlined,
-                  size: 15,
-                  color: hud.isBonusRush
-                      ? const Color(0xFFFEF08A)
-                      : KiraathaneTheme.creamText,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  hud.isBonusRush
-                      ? 'AKIN ${hud.displaySeconds}s'
-                      : '${hud.displaySeconds}s',
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w800,
-                    color: hud.isBonusRush
-                        ? const Color(0xFFFEF08A)
-                        : KiraathaneTheme.creamText,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: List.generate(SharedThrowMechanics.maxLives, (i) {
-              final alive = i < hud.lives;
-              return Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 1.5),
-                child: Icon(
-                  Icons.favorite_rounded,
-                  size: 17,
-                  color: alive
-                      ? const Color(0xFFFB7185)
-                      : Colors.white.withValues(alpha: 0.2),
-                ),
-              );
-            }),
-          ),
-          const SizedBox(width: 4),
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-            icon: Icon(
-              hud.soundEnabled
-                  ? Icons.volume_up_rounded
-                  : Icons.volume_off_rounded,
-              size: 19,
-              color: hud.soundEnabled
-                  ? KiraathaneTheme.creamText
-                  : Colors.white54,
-            ),
-            onPressed: _vm.toggleSound,
-          ),
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-            icon: Icon(
-              hud.aimAssist ? Icons.gps_fixed_rounded : Icons.gps_off_rounded,
-              size: 19,
-              color: hud.aimAssist ? const Color(0xFF4ADE80) : Colors.white54,
-            ),
-            onPressed: _vm.toggleAimAssist,
+          HudShiftProgressBar(
+            progress: shiftProgress,
+            accentColor: const Color(0xFF38BDF8),
           ),
         ],
       ),
@@ -482,11 +571,17 @@ class _VapurGameScreenState extends State<VapurGameScreen>
             if (l.allowedSeagulls.any((g) => g.type == SeagullType.reis)) ...[
               const SizedBox(height: 8),
               const _TipBox(
-                text: 'Reis Martı Finali: İri Reis martıyı doyurmak için 2 simit ulaştır!',
+                text: 'Reis Martı (+1 Can): İri Reis martıya 2 simit ulaştırırsan +1 Can kazanırsın!',
               ),
             ],
             const SizedBox(height: 16),
-            SizedBox(
+            ShiftGoalBanner(
+              bonusTip: l.allowedSeagulls.any((g) => g.type == SeagullType.reis)
+                  ? 'Reis Martıya 2 simit & 5x Kombo → +1 Can'
+                  : '5x Kombo (üst üste 5 isabet) → +1 Can',
+            ),
+              const SizedBox(height: 10),
+              SizedBox(
               width: double.infinity,
               child: ElevatedButton(
                 onPressed: _vm.startLevel,
@@ -712,6 +807,8 @@ class _VapurGameScreenState extends State<VapurGameScreen>
               style: const TextStyle(fontSize: 12.5, color: Color(0xFFBAE6FD)),
             ),
             const SizedBox(height: 14),
+          DefeatReasonsCard(reasons: _vm.lifeLossTracker.reasons),
+          const SizedBox(height: 10),
             Text(
               'Skor: ${_vm.score} · Beslenen Martı: ${_vm.servedCount}',
               style: const TextStyle(

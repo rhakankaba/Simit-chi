@@ -1,6 +1,8 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+
+import '../../../core/life_feedback_widgets.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../data/repositories/progress_repository.dart';
@@ -155,6 +157,7 @@ class VapurViewModel extends ChangeNotifier {
   GamePhase _phase = GamePhase.ready;
   int _score = 0;
   int _lives = SharedThrowMechanics.maxLives;
+  final LifeLossTracker lifeLossTracker = LifeLossTracker();
   int _combo = 0;
   int _bestCombo = 0;
   int _servedCount = 0;
@@ -646,6 +649,7 @@ class VapurViewModel extends ChangeNotifier {
       return;
     }
     final safeDt = dt.clamp(0.0, 0.05);
+    lifeLossTracker.tick(safeDt);
     _elapsedTime += safeDt;
 
     // 0. Tepsi stoğu, bekleme süresi, Altın Simit buff'ı, poz sayaçları ve baloncuklar
@@ -905,7 +909,7 @@ class VapurViewModel extends ChangeNotifier {
           }
 
           // Sabır çubuğu azalır (Martı Akını bonus turunda hak kaybı olmaz!)
-          g.patienceLeft -= safeDt;
+          g.patienceLeft -= safeDt * SharedThrowMechanics.globalTempoEase;
           if (g.patienceLeft <= 0) {
             g.patienceLeft = 0;
             g.status = SeagullStatus.fled;
@@ -1059,6 +1063,7 @@ class VapurViewModel extends ChangeNotifier {
   void _loseLife(Offset bannerPos, String text) {
     _combo = 0;
     _lives--;
+    lifeLossTracker.record(text);
     _lostLivesCount++;
     _playerSadTimer = 0.85;
     _playerHappyTimer = 0.0;
@@ -1080,6 +1085,7 @@ class VapurViewModel extends ChangeNotifier {
     if (!canUseRewardedRevive) return false;
     _rewardedReviveUsed = true;
     _lives = 1;
+    lifeLossTracker.clearActiveBanner();
     _phase = GamePhase.playing;
     _isCharging = false;
     _isThrowCancelled = false;
@@ -1274,6 +1280,7 @@ class VapurViewModel extends ChangeNotifier {
   }
 
   void _resetInternal({required bool startPlaying}) {
+    lifeLossTracker.reset();
     _score = 0;
     _lives = SharedThrowMechanics.maxLives;
     _combo = 0;

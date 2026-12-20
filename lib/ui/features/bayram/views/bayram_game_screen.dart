@@ -13,6 +13,7 @@ import '../../../../data/services/score_share_service.dart';
 import '../../../../domain/mechanics/throw_mechanics.dart';
 import '../../../../domain/models/bayram_models.dart';
 import '../../../../domain/models/cosmetics.dart';
+import '../../../core/life_feedback_widgets.dart';
 import '../../../core/rewarded_revive_button.dart';
 import '../../../core/single_touch_arena.dart';
 import '../../../core/theme.dart';
@@ -205,6 +206,15 @@ class _BayramGameScreenState extends State<BayramGameScreen>
                           ),
                         ),
                       ),
+                      Positioned(
+                        top: 56,
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        child: LifeLossOverlayListener(
+                          tracker: _vm.lifeLossTracker,
+                        ),
+                      ),
                       ValueListenableBuilder<BayramHudSnapshot>(
                         valueListenable: _vm.hudNotifier,
                         builder: (context, hud, _) {
@@ -252,156 +262,33 @@ class _BayramGameScreenState extends State<BayramGameScreen>
   }
 
   Widget _buildHudBar(BayramHudSnapshot hud) {
-    final heartSlots = hud.lives > SharedThrowMechanics.maxLives
-        ? hud.lives
-        : SharedThrowMechanics.maxLives;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-      decoration: BoxDecoration(
-        color: const Color(0xD90E272E),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFFACC15)),
-      ),
-      child: Row(
-        children: [
-          InkWell(
-            onTap: _handleBackButton,
-            child: const Icon(
-              Icons.arrow_back_rounded,
-              color: Colors.white,
-              size: 20,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Bayram B${widget.level.levelNumber}: ${widget.level.name}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFFCCFBF1),
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                '${hud.score} p',
-                                style: const TextStyle(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w900,
-                                  color: Color(0xFFFACC15),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              if (hud.combo >= 2)
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                    vertical: 1,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF0D9488),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text(
-                                    '${hud.combo}x',
-                                    style: const TextStyle(
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.w800,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    ...List.generate(
-                      heartSlots,
-                      (i) => Padding(
-                        padding: const EdgeInsets.only(left: 1.5),
-                        child: Icon(
-                          i < hud.lives
-                              ? Icons.favorite_rounded
-                              : Icons.favorite_border_rounded,
-                          size: 13.5,
-                          color: i < hud.lives
-                              ? const Color(0xFFEF4444)
-                              : Colors.white30,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 6),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-            decoration: BoxDecoration(
-              color: hud.displaySeconds <= 10
-                  ? const Color(0xFF991B1B)
-                  : const Color(0xFF115E59),
-              borderRadius: BorderRadius.circular(9),
-            ),
-            child: Text(
-              '${hud.displaySeconds}s',
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w900,
-                color: Colors.white,
-              ),
-            ),
-          ),
-          const SizedBox(width: 6),
-          InkWell(
-            onTap: _vm.toggleSound,
-            child: Icon(
-              hud.soundEnabled
-                  ? Icons.volume_up_rounded
-                  : Icons.volume_off_rounded,
-              size: 19,
-              color: Colors.white70,
-            ),
-          ),
-          const SizedBox(width: 6),
-          InkWell(
-            onTap: _vm.toggleAimAssist,
-            child: Icon(
-              hud.aimAssist ? Icons.gps_fixed_rounded : Icons.gps_off_rounded,
-              size: 19,
-              color: hud.aimAssist ? const Color(0xFFFACC15) : Colors.white38,
-            ),
-          ),
-          const SizedBox(width: 6),
-          InkWell(
-            onTap: hud.phase == GamePhase.playing ? _vm.pauseGame : null,
-            child: const Icon(
-              Icons.pause_rounded,
-              size: 20,
-              color: Colors.white,
-            ),
-          ),
-        ],
-      ),
+    final shiftProgress = (1.0 -
+            (_vm.shiftTimeRemaining /
+                widget.level.shiftDurationSeconds.clamp(1.0, 999.0)))
+        .clamp(0.0, 1.0);
+    return FloatingChapterHudBar(
+      title: 'Bayram B${widget.level.levelNumber}: ${widget.level.name}',
+      score: hud.score,
+      twoStarScore: widget.level.twoStarScore,
+      threeStarScore: widget.level.threeStarScore,
+      combo: hud.combo,
+      lives: hud.lives,
+      baseMaxLives: SharedThrowMechanics.maxLives,
+      displaySeconds: hud.displaySeconds,
+      shiftProgress: shiftProgress,
+      soundEnabled: hud.soundEnabled,
+      aimAssist: hud.aimAssist,
+      canPause: hud.phase == GamePhase.playing,
+      onBack: _handleBackButton,
+      onToggleSound: _vm.toggleSound,
+      onToggleAimAssist: _vm.toggleAimAssist,
+      onPause: _vm.pauseGame,
+      backgroundColor: const Color(0xE60E272E),
+      borderColor: const Color(0xFFFACC15),
+      titleColor: const Color(0xFFCCFBF1),
+      timerBgColor: const Color(0xFF115E59),
+      comboBgColor: const Color(0xFF0D9488),
+      aimActiveColor: const Color(0xFFFACC15),
     );
   }
 
@@ -530,6 +417,12 @@ class _BayramGameScreenState extends State<BayramGameScreen>
                 style: const TextStyle(fontSize: 13, color: Color(0xFFCCFBF1)),
               ),
               const SizedBox(height: 16),
+              ShiftGoalBanner(
+                bonusTip: widget.level.levelNumber >= 5
+                    ? 'Baklava Tepsisi & 5x Kombo → +1 Can'
+                    : '5x Kombo (üst üste 5 isabet) → +1 Can',
+              ),
+              const SizedBox(height: 10),
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
@@ -653,6 +546,10 @@ class _BayramGameScreenState extends State<BayramGameScreen>
                 ),
               ],
               const SizedBox(height: 10),
+              if (!won) ...[
+                DefeatReasonsCard(reasons: _vm.lifeLossTracker.reasons),
+                const SizedBox(height: 10),
+              ],
               Text(
                 'Skor: ${_vm.score} • Servis: ${_vm.servedCount} kişi • En İyi Seri: ${_vm.bestCombo}x',
                 textAlign: TextAlign.center,

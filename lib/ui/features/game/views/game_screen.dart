@@ -11,6 +11,7 @@ import '../../../../data/services/sfx_audio_service.dart';
 import '../../../../data/services/voice_audio_service.dart';
 import '../../../../domain/models/cosmetics.dart';
 import '../../../../domain/models/level_definition.dart';
+import '../../../core/life_feedback_widgets.dart';
 import '../../../core/rewarded_revive_button.dart';
 import '../../../core/single_touch_arena.dart';
 import '../../../core/theme.dart';
@@ -179,6 +180,9 @@ class _GameScreenState extends State<GameScreen>
                           fit: StackFit.expand,
                           children: [
                             gameCanvasChild!,
+                            LifeLossOverlayListener(
+                              tracker: _vm.lifeLossTracker,
+                            ),
                             if (hud.showTutorial)
                               TutorialHandOverlay(
                                 onDismiss: _vm.dismissTutorial,
@@ -259,185 +263,257 @@ class _GameScreenState extends State<GameScreen>
     final isLowTime =
         !_vm.isEndless && seconds <= 10 && hud.phase == GamePhase.playing;
 
+    final shiftProgress = _vm.isEndless
+        ? 0.0
+        : (1.0 -
+                (_vm.shiftTimeRemaining /
+                    _vm.level.shiftDurationSeconds.clamp(1.0, 999.0)))
+            .clamp(0.0, 1.0);
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: const BoxDecoration(
-        color: Color(0xFF24160D),
+        color: Color(0xFF28180E),
         border: Border(
-          bottom: BorderSide(color: KiraathaneTheme.cardBorder, width: 1.5),
+          bottom: BorderSide(color: Color(0xFFD97706), width: 1.5),
         ),
-      ),
-      child: Row(
-        children: [
-          // Geri / Duraklat
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            tooltip: 'Duraklat',
-            icon: const Icon(
-              Icons.pause_rounded,
-              color: KiraathaneTheme.creamText,
-            ),
-            onPressed: _vm.phase == GamePhase.playing
-                ? _vm.pauseGame
-                : () => Navigator.of(context).pop(true),
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x66000000),
+            blurRadius: 8,
+            offset: Offset(0, 3),
           ),
-          // Bölüm & Skor
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  _vm.isEndless
-                      ? 'Sonsuz Mod · Dalga ${_vm.endlessWave}'
-                      : 'Bölüm ${_vm.level.levelNumber} · ${_vm.level.maxPeoplePerTable} Kişi/Masa',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: KiraathaneTheme.warmSubtext,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        '${_vm.score} p',
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                          color: KiraathaneTheme.creamText,
-                        ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 11),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                return Row(
+                  children: [
+                    // Geri / Duraklat
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: 34,
+                        minHeight: 34,
                       ),
-                      if (_vm.combo >= 2) ...[
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 1.5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFB45309),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text(
-                            '${_vm.combo}x',
+                      tooltip: 'Duraklat',
+                      icon: const Icon(
+                        Icons.pause_rounded,
+                        size: 24,
+                        color: KiraathaneTheme.creamText,
+                      ),
+                      onPressed: _vm.phase == GamePhase.playing
+                          ? _vm.pauseGame
+                          : () => Navigator.of(context).pop(true),
+                    ),
+                    const SizedBox(width: 4),
+                    // Bölüm & Skor
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            _vm.isEndless
+                                ? 'Sonsuz Mod · Dalga ${_vm.endlessWave}'
+                                : 'Bölüm ${_vm.level.levelNumber} · ${_vm.level.maxPeoplePerTable} Kişi/Masa',
                             style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
-                              color: Color(0xFFFEF3C7),
+                              fontSize: 13.0,
+                              color: KiraathaneTheme.warmSubtext,
+                              fontWeight: FontWeight.w700,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 1),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  '${_vm.score} p',
+                                  style: const TextStyle(
+                                    fontSize: 19.5,
+                                    fontWeight: FontWeight.w900,
+                                    color: KiraathaneTheme.creamText,
+                                  ),
+                                ),
+                                if (!_vm.isEndless) ...[
+                                  const SizedBox(width: 5),
+                                  HudLiveStars(
+                                    score: _vm.score,
+                                    twoStarScore: _vm.level.twoStarScore,
+                                    threeStarScore: _vm.level.threeStarScore,
+                                  ),
+                                ],
+                                if (_vm.combo >= 2) ...[
+                                  const SizedBox(width: 6),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 1.5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFB45309),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Text(
+                                      '${_vm.combo}x',
+                                      style: const TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: Color(0xFFFEF3C7),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
                           ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    // Sağ blok: Süre + Can + Ses + Nişan (dar ekranda taşmadan ölçeklenir)
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: constraints.maxWidth * 0.62,
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            // Vardiya geri sayım kapsülü
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isLowTime
+                                    ? const Color(0xFF7F1D1D)
+                                    : const Color(0xFF3A2416),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: isLowTime
+                                      ? const Color(0xFFEF4444)
+                                      : const Color(0xFFD97706),
+                                  width: 1.3,
+                                ),
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.timer_outlined,
+                                        size: 17,
+                                        color: isLowTime
+                                            ? const Color(0xFFFCA5A5)
+                                            : KiraathaneTheme.creamText,
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        '${seconds}s',
+                                        style: TextStyle(
+                                          fontSize: 17.5,
+                                          fontWeight: FontWeight.w900,
+                                          height: 1.05,
+                                          color: isLowTime
+                                              ? const Color(0xFFFCA5A5)
+                                              : KiraathaneTheme.creamText,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 1.5),
+                                  Text(
+                                    _vm.isEndless ? 'Süre' : 'Kalan',
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w800,
+                                      height: 1.05,
+                                      color: (isLowTime
+                                              ? const Color(0xFFFCA5A5)
+                                              : KiraathaneTheme.warmSubtext)
+                                          .withValues(alpha: 0.95),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            // Evrensel Kırmızı Kalpli Can Göstergesi
+                            HudLivesHearts(
+                              lives: _vm.lives,
+                              baseMaxLives: GameViewModel.maxLives,
+                            ),
+                            const SizedBox(width: 4),
+                            // Ses Aç / Kapa
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(
+                                minWidth: 32,
+                                minHeight: 32,
+                              ),
+                              tooltip: _vm.soundEnabled
+                                  ? 'Sesleri Kapat'
+                                  : 'Sesleri Aç',
+                              icon: Icon(
+                                _vm.soundEnabled
+                                    ? Icons.volume_up_rounded
+                                    : Icons.volume_off_rounded,
+                                size: 21,
+                                color: _vm.soundEnabled
+                                    ? KiraathaneTheme.creamText
+                                    : KiraathaneTheme.warmSubtext,
+                              ),
+                              onPressed: _vm.toggleSound,
+                            ),
+                            // Nişan Yardımı aç/kapa
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(
+                                minWidth: 32,
+                                minHeight: 32,
+                              ),
+                              tooltip: _vm.aimAssist
+                                  ? 'Nişan Yardımı Açık (Usta Moduna Geç)'
+                                  : 'Usta Modu (Nişan Yardımını Aç)',
+                              icon: Icon(
+                                _vm.aimAssist
+                                    ? Icons.gps_fixed_rounded
+                                    : Icons.gps_off_rounded,
+                                size: 21,
+                                color: _vm.aimAssist
+                                    ? const Color(0xFF4ADE80)
+                                    : KiraathaneTheme.warmSubtext,
+                              ),
+                              onPressed: _vm.toggleAimAssist,
+                            ),
+                          ],
                         ),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          // Vardiya geri sayım kapsülü
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              color: isLowTime
-                  ? const Color(0xFF7F1D1D)
-                  : const Color(0xFF3A2416),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: isLowTime
-                    ? const Color(0xFFEF4444)
-                    : KiraathaneTheme.cardBorder,
-              ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.timer_outlined,
-                  size: 15,
-                  color: isLowTime
-                      ? const Color(0xFFFCA5A5)
-                      : KiraathaneTheme.creamText,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  '${seconds}s',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                    color: isLowTime
-                        ? const Color(0xFFFCA5A5)
-                        : KiraathaneTheme.creamText,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          // Çay Hakları (3 standart + Çaycı'nın getirdiği ekstra çay hakları!)
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: List.generate(
-              _vm.lives > GameViewModel.maxLives
-                  ? _vm.lives
-                  : GameViewModel.maxLives,
-              (index) {
-                final alive = index < _vm.lives;
-                final isBonus = index >= GameViewModel.maxLives;
-                return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 1.0),
-                  child: Icon(
-                    Icons.local_cafe_rounded,
-                    size: 17,
-                    color: !alive
-                        ? Colors.white.withValues(alpha: 0.18)
-                        : (isBonus
-                              ? const Color(0xFFFBBF24)
-                              : const Color(0xFFEF4444)),
-                  ),
+                      ),
+                    ),
+                  ],
                 );
               },
             ),
           ),
-          const SizedBox(width: 4),
-          // Ses Aç / Kapa
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-            tooltip: _vm.soundEnabled ? 'Sesleri Kapat' : 'Sesleri Aç',
-            icon: Icon(
-              _vm.soundEnabled
-                  ? Icons.volume_up_rounded
-                  : Icons.volume_off_rounded,
-              size: 19,
-              color: _vm.soundEnabled
-                  ? KiraathaneTheme.creamText
-                  : KiraathaneTheme.warmSubtext,
-            ),
-            onPressed: _vm.toggleSound,
-          ),
-          // Nişan Yardımı aç/kapa
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-            tooltip: _vm.aimAssist
-                ? 'Nişan Yardımı Açık (Usta Moduna Geç)'
-                : 'Usta Modu (Nişan Yardımını Aç)',
-            icon: Icon(
-              _vm.aimAssist ? Icons.gps_fixed_rounded : Icons.gps_off_rounded,
-              size: 19,
-              color: _vm.aimAssist
-                  ? const Color(0xFF4ADE80)
-                  : KiraathaneTheme.warmSubtext,
-            ),
-            onPressed: _vm.toggleAimAssist,
-          ),
+          if (!_vm.isEndless) HudShiftProgressBar(progress: shiftProgress),
         ],
       ),
     );
@@ -525,7 +601,14 @@ class _GameScreenState extends State<GameScreen>
               ),
             ),
           ],
-          const SizedBox(height: 18),
+          const SizedBox(height: 12),
+          ShiftGoalBanner(
+            isEndless: _vm.isEndless,
+            bonusTip: _vm.level.levelNumber >= 5
+                ? 'Çaycıya 2 simit & 5x Kombo → +1 Can'
+                : '5x Kombo (üst üste 5 isabet) → +1 Can',
+          ),
+          const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
@@ -700,7 +783,9 @@ class _GameScreenState extends State<GameScreen>
               color: KiraathaneTheme.warmSubtext,
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
+          DefeatReasonsCard(reasons: _vm.lifeLossTracker.reasons),
+          const SizedBox(height: 12),
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Row(
