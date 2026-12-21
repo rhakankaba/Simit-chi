@@ -29,7 +29,7 @@ jobs:
       - name: Install codemagic-cli-tools
         run: |
           python3 -m venv /tmp/cmvenv
-          /tmp/cmvenv/bin/pip install --upgrade pip codemagic-cli-tools
+          /tmp/cmvenv/bin/pip install --upgrade pip codemagic-cli-tools PyJWT cryptography requests
           echo "/tmp/cmvenv/bin" >> "$GITHUB_PATH"
 
       - name: Verify App Store Connect secrets
@@ -42,6 +42,34 @@ jobs:
       - name: Set up keychain & Apple signing files
         run: |
           keychain initialize
+          /tmp/cmvenv/bin/python - <<'PY'
+          import os, time, jwt, requests
+          key_id = os.environ["APP_STORE_CONNECT_KEY_IDENTIFIER"]
+          issuer_id = os.environ["APP_STORE_CONNECT_ISSUER_ID"]
+          private_key = os.environ["APP_STORE_CONNECT_PRIVATE_KEY"]
+          now = int(time.time())
+          token = jwt.encode(
+              {"iss": issuer_id, "iat": now, "exp": now + 300, "aud": "appstoreconnect-v1"},
+              private_key,
+              algorithm="ES256",
+              headers={"kid": key_id, "typ": "JWT"},
+          )
+          if isinstance(token, bytes):
+              token = token.decode("utf-8")
+          headers = {"Authorization": f"Bearer {token}"}
+          url = "https://api.appstoreconnect.apple.com/v1/certificates?filter[certificateType]=IOS_DISTRIBUTION,DISTRIBUTION&limit=50"
+          r = requests.get(url, headers=headers, timeout=30)
+          r.raise_for_status()
+          certs = r.json().get("data", [])
+          print(f"Existing distribution certificates: {len(certs)}")
+          certs.sort(key=lambda c: c.get("attributes", {}).get("expirationDate", ""))
+          while len(certs) >= 2:
+              oldest = certs.pop(0)
+              cid = oldest["id"]
+              print(f"Revoking oldest distribution certificate {cid} to stay under Apple limit...")
+              dr = requests.delete(f"https://api.appstoreconnect.apple.com/v1/certificates/{cid}", headers=headers, timeout=30)
+              print(f"Delete status: {dr.status_code}")
+          PY
           openssl genrsa -out /tmp/cert_key.pem 2048
           app-store-connect fetch-signing-files "$BUNDLE_ID" \
             --type IOS_APP_STORE \
