@@ -79,6 +79,7 @@ TextPainter _getCachedTextPainter(
       text: text,
       style: outlineColor != null
           ? TextStyle(
+              fontFamily: ObstacleAlertBannerPainter.fontFamilyOverride,
               fontSize: fontSize,
               fontWeight: bold ? FontWeight.w800 : FontWeight.w500,
               foreground: Paint()
@@ -87,6 +88,7 @@ TextPainter _getCachedTextPainter(
                 ..color = outlineColor,
             )
           : TextStyle(
+              fontFamily: ObstacleAlertBannerPainter.fontFamilyOverride,
               fontSize: fontSize,
               fontWeight: bold ? FontWeight.w800 : FontWeight.w500,
               color: color,
@@ -157,12 +159,15 @@ class KiraathanePainter extends CustomPainter {
     }
 
     _drawCayci(canvas, isLocked: vm.aimAssist && vm.isLockedOnCayci);
+    _drawBillPayingUncle(canvas);
     _drawAimGuideAndPlayer(canvas, locked);
     _drawFlyingSimits(canvas);
+    _drawOkeyTileAndDaze(canvas);
     _drawFanGustOverlay(canvas);
     _drawParticles(canvas);
     _drawSpeechBubbles(canvas, sortedTables);
     _drawFloatingBanners(canvas);
+    _drawKiraathaneObstacleBanner(canvas);
     _drawWindBadgeIfNeeded(canvas);
 
     canvas.restore();

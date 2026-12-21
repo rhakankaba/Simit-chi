@@ -279,4 +279,249 @@ extension KiraathaneEffectsPainter on KiraathanePainter {
       );
     }
   }
+
+  /// "101 hesabı ödeyecek bu amcaya dikkat!" — kırmızı tehlike halkalı,
+  /// elinde uzun hesap adisyonu tutan kızgın yürüyen amca (-1 Can engeli).
+  void _drawBillPayingUncle(Canvas canvas) {
+    final uncle = vm.activeBillUncle;
+    if (uncle == null || uncle.phase != BillUnclePhase.crossing) return;
+
+    final pos = uncle.position;
+    final bob = sin(uncle.walkPhase) * 2.8;
+    final faceDir = uncle.fromLeft ? 1.0 : -1.0;
+
+    // Kırmızı tehlike halkası (çarparsan -1 Can!)
+    final pulse = 0.85 + sin(uncle.walkPhase * 1.4) * 0.15;
+    canvas.drawCircle(
+      pos,
+      uncle.hitRadius * pulse,
+      Paint()..color = const Color(0xFFEF4444).withValues(alpha: 0.22),
+    );
+    canvas.drawCircle(
+      pos,
+      uncle.hitRadius,
+      Paint()
+        ..color = const Color(0xFFEF4444).withValues(alpha: 0.85)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.0,
+    );
+
+    // Gölge
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(pos.dx, pos.dy + 22),
+        width: 34,
+        height: 11,
+      ),
+      Paint()..color = Colors.black.withValues(alpha: 0.34),
+    );
+
+    canvas.save();
+    canvas.translate(pos.dx, pos.dy + bob);
+
+    // Gövde (koyu lacivert yelek + beyaz gömlek)
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(-14, -4, 28, 24),
+        const Radius.circular(8),
+      ),
+      Paint()..color = const Color(0xFF1E293B),
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(-5, -4, 10, 14),
+        const Radius.circular(3),
+      ),
+      Paint()..color = const Color(0xFFF8FAFC),
+    );
+
+    // Kafa + kızgın kaşlar + bıyık
+    canvas.drawCircle(
+      const Offset(0, -14),
+      11.5,
+      Paint()..color = const Color(0xFFF3C6A5),
+    );
+    // Beyaz yan saçlar
+    canvas.drawArc(
+      Rect.fromCircle(center: const Offset(0, -15), radius: 11.8),
+      pi * 1.05,
+      pi * 0.9,
+      false,
+      Paint()
+        ..color = const Color(0xFFE2E8F0)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3.5,
+    );
+    // Çatık kaşlar
+    final browPaint = Paint()
+      ..color = const Color(0xFF334155)
+      ..strokeWidth = 2.0
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(const Offset(-6, -18), const Offset(-1.5, -16.2), browPaint);
+    canvas.drawLine(const Offset(6, -18), const Offset(1.5, -16.2), browPaint);
+    // Gözler
+    canvas.drawCircle(const Offset(-3.8, -14.5), 1.5, Paint()..color = Colors.black87);
+    canvas.drawCircle(const Offset(3.8, -14.5), 1.5, Paint()..color = Colors.black87);
+    // Pala bıyık
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(-7, -11, 14, 3.6),
+        const Radius.circular(2),
+      ),
+      Paint()..color = const Color(0xFF475569),
+    );
+
+    // Elinde tuttuğu uzun "101 HESAP" adisyon kâğıdı
+    canvas.save();
+    canvas.translate(faceDir * 15, 3);
+    canvas.rotate(faceDir * -0.18);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(-6, -8, 13, 18),
+        const Radius.circular(2),
+      ),
+      Paint()..color = const Color(0xFFFFFBEB),
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(-6, -8, 13, 18),
+        const Radius.circular(2),
+      ),
+      Paint()
+        ..color = const Color(0xFFEF4444)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.1,
+    );
+    _drawText(
+      canvas,
+      '101',
+      const Offset(0.5, 0.5),
+      fontSize: 6.5,
+      color: const Color(0xFFDC2626),
+      bold: true,
+    );
+    canvas.restore();
+
+    // Baş üstü kırmızı "-1 ♥" tehlike rozeti
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(-15, -39, 30, 13),
+        const Radius.circular(6),
+      ),
+      Paint()..color = const Color(0xFFDC2626),
+    );
+    _drawText(
+      canvas,
+      '101 !',
+      const Offset(0, -32.5),
+      fontSize: 8.0,
+      color: Colors.white,
+      bold: true,
+    );
+
+    canvas.restore();
+  }
+
+  /// "Okey taşı kafana çarptı!" — fırlayan okey taşı ve 3 sn sersemlik yıldızları.
+  void _drawOkeyTileAndDaze(Canvas canvas) {
+    final tile = vm.activeOkeyTile;
+    if (tile == null) return;
+
+    if (tile.phase == OkeyTilePhase.warning) {
+      final t = tile.approachProgress;
+      final end = Offset(
+        GameViewModel.playerPos.dx,
+        GameViewModel.playerPos.dy - 26,
+      );
+      final pos = Offset.lerp(tile.startPos, end, t)!;
+      final arcY = -sin(t * pi) * 44.0;
+
+      canvas.save();
+      canvas.translate(pos.dx, pos.dy + arcY);
+      canvas.rotate(t * 14.0);
+      final rect = RRect.fromRectAndRadius(
+        const Rect.fromLTWH(-9, -12, 18, 24),
+        const Radius.circular(3.5),
+      );
+      canvas.drawRRect(rect, Paint()..color = const Color(0xFFFEF9C3));
+      canvas.drawRRect(
+        rect,
+        Paint()
+          ..color = const Color(0xFF92400E)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.6,
+      );
+      _drawText(
+        canvas,
+        '13',
+        const Offset(0, -2),
+        fontSize: 9.5,
+        color: const Color(0xFFDC2626),
+        bold: true,
+      );
+      canvas.drawCircle(
+        const Offset(0, 7),
+        2.0,
+        Paint()..color = const Color(0xFFDC2626),
+      );
+      canvas.restore();
+    } else {
+      // 3 sn sersemlik: Simitçi başının etrafında dönen yıldızlar
+      final head = Offset(
+        GameViewModel.playerPos.dx,
+        GameViewModel.playerPos.dy - 36,
+      );
+      for (int i = 0; i < 3; i++) {
+        final a = tile.wobblePhase * 5.2 + i * (2 * pi / 3);
+        final sx = head.dx + cos(a) * 18.0;
+        final sy = head.dy + sin(a) * 6.5;
+        canvas.drawCircle(
+          Offset(sx, sy),
+          3.4,
+          Paint()..color = const Color(0xFFFACC15),
+        );
+      }
+    }
+  }
+
+  /// Kıraathane engel uyarı pankartı ("101 hesabı ödeyecek bu amcaya dikkat!" / "Okey taşı kafana çarptı!").
+  void _drawKiraathaneObstacleBanner(Canvas canvas) {
+    final billUncle = vm.activeBillUncle;
+    final okeyTile = vm.activeOkeyTile;
+
+    if (billUncle != null) {
+      final isWarn = billUncle.phase == BillUnclePhase.warning;
+      ObstacleAlertBannerPainter.draw(
+        canvas,
+        center: const Offset(195, 102),
+        title: '101 hesabı ödeyecek bu amcaya dikkat!',
+        subtitle: isWarn
+            ? 'Geçmek üzere (${billUncle.warningRemaining.toStringAsFixed(1)}s) — Sakın simit çarpma (-1 Can)!'
+            : 'Geçmesini bekle — Simit çarparsa -1 Can gider!',
+        theme: ObstacleAlertTheme.fishingRod,
+        elapsedTime: vm.elapsedTime,
+        width: 332,
+        height: 52,
+        titleFontSize: 12.6,
+        subtitleFontSize: 9.8,
+      );
+      return;
+    }
+
+    if (okeyTile != null && okeyTile.phase == OkeyTilePhase.dazed) {
+      ObstacleAlertBannerPainter.draw(
+        canvas,
+        center: const Offset(195, 102),
+        title: 'Okey taşı kafana çarptı!',
+        subtitle:
+            'Nişangâh ${okeyTile.dazeRemaining.toStringAsFixed(1)} sn şaşıyor — birazdan düzelir!',
+        theme: ObstacleAlertTheme.tableCat,
+        elapsedTime: vm.elapsedTime,
+        width: 296,
+        height: 52,
+        titleFontSize: 14.5,
+        subtitleFontSize: 10.0,
+      );
+    }
+  }
 }

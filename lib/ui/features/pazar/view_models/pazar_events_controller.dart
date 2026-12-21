@@ -56,9 +56,10 @@ extension PazarEventsController on PazarViewModel {
 
     _combo++;
     if (_combo > _bestCombo) _bestCombo = _combo;
-    if (_combo > 0 &&
-        _combo % 5 == 0 &&
+    if (!_comboLifeBonusGranted &&
+        _combo >= 5 &&
         _lives < SharedThrowMechanics.maxLivesWithBonus) {
+      _comboLifeBonusGranted = true;
       _lives++;
       _addBanner(
         const Offset(195.0, 560.0),
@@ -256,6 +257,51 @@ extension PazarEventsController on PazarViewModel {
             : 'RÜZGAR UYARISI (1,5 sn) ← Sola esecek!',
         const Color(0xFF7DD3FC),
         duration: 1.8,
+      );
+    }
+  }
+
+  void _updateMarketCart(double dt) {
+    final enabled = level.hasMarketCart || level.levelNumber >= 3;
+    if (!enabled) return;
+
+    if (_activeCart != null) {
+      final cart = _activeCart!;
+      cart.wobblePhase += dt;
+      if (cart.phase == PazarCartPhase.warning) {
+        cart.warningRemaining -= dt;
+        if (cart.warningRemaining <= 0) {
+          cart.warningRemaining = 0;
+          cart.phase = PazarCartPhase.dazed;
+          _showTopNotice(
+            'Pazar arabası ayağına çarptı!',
+            const Color(0xFFFBBF24),
+            duration: 3.0,
+          );
+          if (enableHaptics) {
+            HapticFeedback.mediumImpact();
+          }
+        }
+      } else {
+        cart.dazeRemaining -= dt;
+        if (cart.dazeRemaining <= 0) {
+          _activeCart = null;
+          _cartCooldown = 12.0 + _rng.nextDouble() * 4.5;
+        }
+      }
+      return;
+    }
+
+    _cartCooldown -= dt;
+    if (_cartCooldown <= 0 &&
+        _activeZabita == null &&
+        _activeStreetKid == null &&
+        activeObstacleCount < PazarViewModel.maxConcurrentObstacles) {
+      _activeCart = PazarMarketCartEvent(fromLeft: _rng.nextBool());
+      _showTopNotice(
+        'Dikkat! Pazar arabası geliyor!',
+        const Color(0xFFFDE68A),
+        duration: 1.0,
       );
     }
   }
@@ -595,6 +641,7 @@ extension PazarEventsController on PazarViewModel {
     _lives = SharedThrowMechanics.maxLives;
     _combo = 0;
     _bestCombo = 0;
+    _comboLifeBonusGranted = false;
     _servedCount = 0;
     _vendorsServedCount = 0;
     _missedCount = 0;
@@ -638,6 +685,8 @@ extension PazarEventsController on PazarViewModel {
     _activeZabita = null;
     _activeStreetKid = null;
     _activeWind = null;
+    _activeCart = null;
+    _cartCooldown = 9.5 + _rng.nextDouble() * 3.5;
     _activeCat = null;
     _topNotice = null;
 

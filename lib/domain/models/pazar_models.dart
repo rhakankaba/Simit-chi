@@ -304,6 +304,33 @@ class PazarWindEvent {
       phase == PazarWindPhase.active ? direction * strength : 0.0;
 }
 
+/// Semt Pazarı Engeli (Sv 3+): "Pazar arabası ayağına çarptı!"
+/// Tekerlekli pazar arabası oyuncunun ayağına çarpar, 3 sn nişangâh/güç şaşar (can gitmez!).
+enum PazarCartPhase { warning, dazed }
+
+class PazarMarketCartEvent {
+  PazarMarketCartEvent({
+    required this.fromLeft,
+    this.warningRemaining = 1.0,
+    this.dazeRemaining = 3.0,
+    this.phase = PazarCartPhase.warning,
+  });
+
+  final bool fromLeft;
+  double warningRemaining;
+  double dazeRemaining;
+  PazarCartPhase phase;
+  double wobblePhase = 0.0;
+
+  double get approachProgress => (1.0 - warningRemaining).clamp(0.0, 1.0);
+
+  double get aimWobbleRadians =>
+      phase == PazarCartPhase.dazed ? sin(wobblePhase * 7.8) * 0.34 : 0.0;
+
+  double get chargeWobbleDelta =>
+      phase == PazarCartPhase.dazed ? sin(wobblePhase * 10.5) * 0.14 : 0.0;
+}
+
 enum PazarCatPhase { entering, waiting, fed, leaving }
 
 /// Zor ve son pazar bölümlerinde uğrayan dost pazar kedisi.

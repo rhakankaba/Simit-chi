@@ -17,6 +17,7 @@ class PazarLevelDefinition {
     required this.threeStarScore,
     required this.twoStarScore,
     required this.isPilotReady,
+    this.hasMarketCart = false,
     this.hasHungryVendors = false,
     this.hasBonusCat = false,
     this.catSpawnChance = 0.0,
@@ -44,6 +45,9 @@ class PazarLevelDefinition {
 
   /// Tüm 10 bölüm tamamlandı ve oynanabilir.
   final bool isPilotReady;
+
+  /// Seviye 3+ itibarıyla "Pazar arabası ayağına çarptı!" (3 sn nişan sarsar).
+  final bool hasMarketCart;
 
   /// İlerleyen bölümlerde (6–10) tezgah başındaki pazarcılar da simit ister!
   final bool hasHungryVendors;
@@ -100,11 +104,11 @@ class PazarLevelCatalog {
       twoStarScore: 740,
       isPilotReady: true,
     ),
-    // BÖLÜM 3 — Yalnızca tezgah önü, yoğun tempo
+    // BÖLÜM 3 — Yalnızca tezgah önü, yoğun tempo + Pazar Arabası engeli!
     PazarLevelDefinition(
       levelNumber: 3,
       name: 'Öğle Hareketi',
-      subtitle: 'Dört tezgah da dolup taşıyor!',
+      subtitle: 'Dört tezgah doldu — ayağına çarpabilecek pazar arabasına dikkat!',
       shiftDurationSeconds: 48,
       maxConcurrentCustomers: 4,
       initialCustomers: 3,
@@ -118,6 +122,7 @@ class PazarLevelCatalog {
       threeStarScore: 1350,
       twoStarScore: 880,
       isPilotReady: true,
+      hasMarketCart: true,
     ),
     // BÖLÜM 4 — Yoldan geçen teyzeler
     PazarLevelDefinition(

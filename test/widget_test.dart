@@ -2471,9 +2471,13 @@ void main() {
         HamamLevelCatalog.pilotLevels.map((l) => l.levelNumber).toList(),
         [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
       );
-      // Sabun kayması her bölümde aktif ve bölüm başına tam 2 kez!
+      // Sabun kayması 3. seviyeden itibaren aktif ve bölüm başına tam 2 kez!
       for (final lv in HamamLevelCatalog.levels) {
-        expect(lv.hasSoap, isTrue, reason: 'Level ${lv.levelNumber} should have soap');
+        expect(
+          lv.hasSoap,
+          lv.levelNumber >= 3,
+          reason: 'Level ${lv.levelNumber} soap unlock should start at level 3',
+        );
         expect(lv.maxSoapSlips, 2, reason: 'Level ${lv.levelNumber} should cap soap slips at 2');
       }
       for (final k in HamamLayout.kurnas) {

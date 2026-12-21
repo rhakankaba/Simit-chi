@@ -84,6 +84,7 @@ class HamamViewModel extends ChangeNotifier {
   final LifeLossTracker lifeLossTracker = LifeLossTracker();
   int _combo = 0;
   int _bestCombo = 0;
+  bool _comboLifeBonusGranted = false;
   int _servedCount = 0;
   int _swimmersServedCount = 0;
   int _agasiFedCount = 0;

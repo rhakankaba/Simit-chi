@@ -168,9 +168,10 @@ extension AltinGunuEventsController on AltinGunuViewModel {
 
     _combo++;
     if (_combo > _bestCombo) _bestCombo = _combo;
-    if (_combo > 0 &&
-        _combo % 5 == 0 &&
+    if (!_comboLifeBonusGranted &&
+        _combo >= 5 &&
         _lives < SharedThrowMechanics.maxLivesWithBonus) {
+      _comboLifeBonusGranted = true;
       _lives++;
       _addBanner(
         const Offset(195.0, 560.0),
@@ -786,6 +787,7 @@ extension AltinGunuEventsController on AltinGunuViewModel {
     _lives = SharedThrowMechanics.maxLives;
     _combo = 0;
     _bestCombo = 0;
+    _comboLifeBonusGranted = false;
     _servedCount = 0;
     _missedCount = 0;
     _tableMissCount = 0;

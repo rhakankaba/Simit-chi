@@ -66,7 +66,10 @@ extension VapurEventsController on VapurViewModel {
           );
         }
       case RivalCouplePhase.throwing:
-        // Uçan simit inişte _resolveRivalCoupleSimitLand ile sonlandırır.
+        // Güvenlik: çiftin simidi herhangi bir sebeple listeden silindiyse kilitlenme olmasın.
+        if (!_simits.any((s) => s.fromRivalCouple)) {
+          _cancelRivalCoupleAttack();
+        }
         break;
     }
   }

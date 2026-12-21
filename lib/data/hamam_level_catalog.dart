@@ -61,12 +61,12 @@ class HamamLevelCatalog {
   HamamLevelCatalog._();
 
   static const List<HamamLevelDefinition> levels = [
-    // BÖLÜM 1 (PİLOT HAZIR) — 2 kurna, birer kişi + kaygan sabun
+    // BÖLÜM 1 (PİLOT HAZIR) — 2 kurna, birer kişi (ENGELSİZ ısınma!)
     HamamLevelDefinition(
       levelNumber: 1,
       name: 'İlk Kurna',
       subtitle:
-          '2 mermer kurna ve kaygan sabun — hamama eğlenceli bir başlangıç!',
+          '2 mermer kurna — hamama rahat ve engelsiz bir başlangıç!',
       shiftDurationSeconds: 42,
       activeKurnaIds: [0, 1],
       maxConcurrentBathers: 2,
@@ -75,7 +75,7 @@ class HamamLevelCatalog {
       patienceSeconds: 13.0,
       pairKurnaChance: 0.0,
       maxSwimmers: 0,
-      hasSoap: true,
+      hasSoap: false,
       hasPestemal: false,
       hasTellak: false,
       threeStarScore: 900,
@@ -83,7 +83,7 @@ class HamamLevelCatalog {
       isPilotReady: true,
       soapIntervalSeconds: 13.5,
     ),
-    // BÖLÜM 2 — 3 kurna + sabun
+    // BÖLÜM 2 — 3 kurna (ENGELSİZ!)
     HamamLevelDefinition(
       levelNumber: 2,
       name: 'Üç Kurna Sıcaklığı',
@@ -96,7 +96,7 @@ class HamamLevelCatalog {
       patienceSeconds: 11.8,
       pairKurnaChance: 0.0,
       maxSwimmers: 0,
-      hasSoap: true,
+      hasSoap: false,
       hasPestemal: false,
       hasTellak: false,
       threeStarScore: 1120,

@@ -15,6 +15,7 @@ import 'package:simit_chi/data/vapur_level_catalog.dart';
 import 'package:simit_chi/domain/mechanics/throw_mechanics.dart';
 import 'package:simit_chi/domain/models/asker_ugurlama_models.dart';
 import 'package:simit_chi/domain/models/vapur_models.dart';
+import 'package:simit_chi/ui/features/game/view_models/game_view_model.dart';
 import 'package:simit_chi/ui/core/scenery_picture_cache.dart';
 import 'package:simit_chi/ui/features/anitkabir/view_models/anitkabir_view_model.dart';
 import 'package:simit_chi/ui/features/asker_ugurlama/view_models/asker_ugurlama_view_model.dart';
@@ -346,6 +347,46 @@ void main() {
         direct,
         closeTo(SharedThrowMechanics.computeAimAngle(const Offset(100, 300)), 0.0001),
       );
+    },
+  );
+
+  test(
+    'Vapur rakip cift ile oyuncu simidi ayni anda martiya ulasinca kilitlenmez',
+    () {
+      final vm = VapurViewModel(
+        level: VapurLevelCatalog.byNumber(5),
+        random: Random(42),
+        enableHaptics: false,
+        enableMechanicTutorials: false,
+      );
+      vm.startLevel();
+
+      // Rakip ciftin atis asamasina (throwing) gecmesini bekle
+      for (var i = 0; i < 600 && vm.rivalCouple.phase != RivalCouplePhase.throwing; i++) {
+        for (final g in vm.seagulls) {
+          g.patienceLeft = g.patienceMax;
+        }
+        vm.tick(0.05);
+      }
+      expect(vm.rivalCouple.phase, RivalCouplePhase.throwing);
+      final target = vm.seagulls.firstWhere((g) => g.targetedByCouple);
+
+      // Oyuncu da ayni martiya simit atsin -> 2 simit (cift + oyuncu) ayni anda havada!
+      vm.onPointerDown(target.position);
+      for (var i = 0; i < 160 && vm.lockedSeagull?.id != target.id; i++) {
+        vm.onPointerMove(target.position);
+        vm.tick(0.01);
+      }
+      vm.onPointerUp();
+
+      // Iki simit de inene kadar ilerlet: RangeError / kilitlenme olmamali!
+      for (var i = 0; i < 80; i++) {
+        vm.tick(0.03);
+      }
+      expect(vm.phase, GamePhase.playing);
+      expect(vm.simits, isEmpty);
+      expect(vm.rivalCouple.phase, isNot(RivalCouplePhase.throwing));
+      vm.dispose();
     },
   );
 }

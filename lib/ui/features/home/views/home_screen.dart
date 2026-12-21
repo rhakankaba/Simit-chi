@@ -27,6 +27,7 @@ import '../../bayram/views/bayram_level_select_screen.dart';
 import '../../dugun/views/dugun_game_screen.dart';
 import '../../dugun/views/dugun_level_select_screen.dart';
 import '../../game/views/game_screen.dart';
+import 'endless_practice_screen.dart';
 import '../../hamam/views/hamam_game_screen.dart';
 import '../../hamam/views/hamam_level_select_screen.dart';
 import '../../levels/views/level_select_screen.dart';
@@ -352,14 +353,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _playEndlessMode() async {
     await _pushGuarded(
-      MaterialPageRoute<bool>(
-        builder: (_) => GameScreen(
-          level: LevelCatalog.endlessLevel,
+      MaterialPageRoute<void>(
+        builder: (_) => EndlessPracticeScreen(
           progressRepository: widget.progressRepository,
           initialAimAssist: _aimAssist,
           initialSoundEnabled: _soundEnabled,
-          showTutorialOnStart: false,
           cosmetics: _loadout,
+          endlessBest: _endlessBest,
         ),
       ),
     );

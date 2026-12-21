@@ -69,6 +69,7 @@ class PiknikViewModel extends ChangeNotifier {
   final LifeLossTracker lifeLossTracker = LifeLossTracker();
   int _combo = 0;
   int _bestCombo = 0;
+  bool _comboLifeBonusGranted = false;
   int _servedCount = 0;
   int _missedCount = 0;
   int _watermelonRescuedCount = 0;
@@ -118,6 +119,8 @@ class PiknikViewModel extends ChangeNotifier {
   MangalSmokeEvent? _activeSmoke;
   BallBonkEvent? _activeBallBonk;
   FlyingKiteEvent? _activeKite;
+  WingTrayDayiEvent? _activeWingDayi;
+  double _wingDayiCooldown = 14.0;
   LakeWatermelonEvent? _activeWatermelon;
   PiknikTopNotice? _topNotice;
 
@@ -161,6 +164,7 @@ class PiknikViewModel extends ChangeNotifier {
   MangalSmokeEvent? get activeSmoke => _activeSmoke;
   BallBonkEvent? get activeBallBonk => _activeBallBonk;
   FlyingKiteEvent? get activeKite => _activeKite;
+  WingTrayDayiEvent? get activeWingDayi => _activeWingDayi;
   LakeWatermelonEvent? get activeWatermelon => _activeWatermelon;
   PiknikTopNotice? get topNotice => _topNotice;
 
@@ -175,6 +179,7 @@ class PiknikViewModel extends ChangeNotifier {
     if (_activeSmoke != null) count++;
     if (_activeBallBonk != null) count++;
     if (_activeKite != null) count++;
+    if (_activeWingDayi != null) count++;
     return count;
   }
 
@@ -533,23 +538,40 @@ class PiknikViewModel extends ChangeNotifier {
       }
     }
 
-    // 2. Engeller (sis/duman, top kafaya çarpması, uçurtma — ikisi aynı anda başlamaz!)
+    // 2. Engeller (sis/duman, top kafaya çarpması, uçurtma, kanat tepsili dayı — ikisi aynı anda başlamaz!)
     _updateSmoke(safeDt);
     _updateBallBonk(safeDt);
     _updateKite(safeDt);
+    _updateWingTrayDayi(safeDt);
 
     // 3. Bonus gölde karpuz (+1 can, Seviye 5+)
     _updateWatermelon(safeDt);
 
     // 4. Havadaki simitler
     final landed = <PiknikFlyingSimit>[];
+    final intercepted = <PiknikFlyingSimit>[];
     for (final s in _simits) {
       s.progress += safeDt / s.duration;
       s.rotation += s.rotationSpeed * safeDt;
+      // Havada kanat tepsisi taşıyan dayıya çarpma kontrolü (-1 Can!)
+      final wd = _activeWingDayi;
+      if (wd != null &&
+          wd.phase == WingTrayDayiPhase.crossing &&
+          !wd.wasHit &&
+          s.progress >= 0.25 &&
+          s.progress <= 0.94 &&
+          (s.groundPosition - wd.position).distance <= wd.hitRadius) {
+        _handleWingDayiHit(wd);
+        intercepted.add(s);
+        continue;
+      }
       if (s.progress >= 1.0) {
         s.progress = 1.0;
         landed.add(s);
       }
+    }
+    for (final s in intercepted) {
+      _simits.remove(s);
     }
     for (final s in landed) {
       _simits.remove(s);

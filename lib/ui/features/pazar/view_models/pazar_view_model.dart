@@ -56,6 +56,7 @@ class PazarViewModel extends ChangeNotifier {
   final LifeLossTracker lifeLossTracker = LifeLossTracker();
   int _combo = 0;
   int _bestCombo = 0;
+  bool _comboLifeBonusGranted = false;
   int _servedCount = 0;
   int _vendorsServedCount = 0;
   int _missedCount = 0;
@@ -110,6 +111,8 @@ class PazarViewModel extends ChangeNotifier {
   ZabitaEvent? _activeZabita;
   StreetKidEvent? _activeStreetKid;
   PazarWindEvent? _activeWind;
+  PazarMarketCartEvent? _activeCart;
+  double _cartCooldown = 10.5;
   PazarCatEvent? _activeCat;
   PazarTopNotice? _topNotice;
 
@@ -154,6 +157,8 @@ class PazarViewModel extends ChangeNotifier {
   ZabitaEvent? get activeZabita => _activeZabita;
   StreetKidEvent? get activeStreetKid => _activeStreetKid;
   PazarWindEvent? get activeWind => _activeWind;
+  PazarMarketCartEvent? get activeCart => _activeCart;
+  bool get isCartDazed => _activeCart?.phase == PazarCartPhase.dazed;
   PazarCatEvent? get activeCat => _activeCat;
   PazarTopNotice? get topNotice => _topNotice;
 
@@ -170,6 +175,7 @@ class PazarViewModel extends ChangeNotifier {
     if (_activeZabita != null) count++;
     if (_activeStreetKid != null) count++;
     if (_activeWind != null) count++;
+    if (_activeCart != null) count++;
     return count;
   }
 
@@ -191,22 +197,34 @@ class PazarViewModel extends ChangeNotifier {
     return SimitciPose.idle;
   }
 
+  double get effectiveAimAngle =>
+      (_aimAngle + (_activeCart?.aimWobbleRadians ?? 0.0)).clamp(
+        -pi * 0.86,
+        -pi * 0.14,
+      );
+
+  double get effectiveChargeValue =>
+      (_chargeValue + (_activeCart?.chargeWobbleDelta ?? 0.0)).clamp(
+        0.02,
+        1.0,
+      );
+
   double get currentThrowDistance =>
-      SharedThrowMechanics.throwDistanceForCharge(_chargeValue);
+      SharedThrowMechanics.throwDistanceForCharge(effectiveChargeValue);
 
   /// Rüzgar kayması uygulanmadan saf nişan noktası.
   Offset get rawAimPoint {
     final dist = currentThrowDistance;
     return Offset(
-      SharedThrowMechanics.playerPos.dx + cos(_aimAngle) * dist,
-      SharedThrowMechanics.playerPos.dy + sin(_aimAngle) * dist,
+      SharedThrowMechanics.playerPos.dx + cos(effectiveAimAngle) * dist,
+      SharedThrowMechanics.playerPos.dy + sin(effectiveAimAngle) * dist,
     );
   }
 
   /// Rüzgar kayması dâhil tahminî düşüş noktası (nişan halkası kaymayı gösterir!).
   Offset get predictedLandingPoint {
     final raw = rawAimPoint;
-    final drift = currentWindDriftX * _chargeValue.clamp(0.25, 1.0);
+    final drift = currentWindDriftX * effectiveChargeValue.clamp(0.25, 1.0);
     return Offset(raw.dx + drift, raw.dy);
   }
 
@@ -503,6 +521,7 @@ class PazarViewModel extends ChangeNotifier {
     _updateZabita(safeDt);
     _updateStreetKid(safeDt);
     _updateWind(safeDt);
+    _updateMarketCart(safeDt);
     // 4b. Zor ve son bölümlerde uğrayan dost +1 hak kedisi (engel sayılmaz!)
     _updateBonusCat(safeDt);
 

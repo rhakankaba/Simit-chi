@@ -160,6 +160,7 @@ class VapurViewModel extends ChangeNotifier {
   final LifeLossTracker lifeLossTracker = LifeLossTracker();
   int _combo = 0;
   int _bestCombo = 0;
+  bool _comboLifeBonusGranted = false;
   int _servedCount = 0;
   int _missedCount = 0;
   int _lostLivesCount = 0;
@@ -743,8 +744,13 @@ class VapurViewModel extends ChangeNotifier {
     }
 
     // 3. Havadaki simitleri güncelle (oyuncu + rakip çift)
-    for (var i = _simits.length - 1; i >= 0; i--) {
-      final simit = _simits[i];
+    // Not: Oyuncu simidi rakip çiftin hedeflediği martıyı vurduğunda
+    // _cancelRivalCoupleAttack() _simits içinden çiftin simidini anında siler;
+    // bu yüzden indeks kayması / RangeError kilitlenmesi olmaması için kopya
+    // liste üzerinden dolaşılır ve _simits.remove(simit) kullanılır.
+    final activeSimits = List<VapurFlyingSimit>.of(_simits);
+    for (final simit in activeSimits) {
+      if (!_simits.contains(simit)) continue;
       simit.progress += safeDt / simit.duration;
       simit.rotation += simit.rotationSpeed * safeDt;
 
@@ -766,7 +772,7 @@ class VapurViewModel extends ChangeNotifier {
             const Color(0xFFFDE68A),
             0.96,
           );
-          _simits.removeAt(i);
+          _simits.remove(simit);
           continue;
         }
       }
@@ -779,7 +785,7 @@ class VapurViewModel extends ChangeNotifier {
         if ((simit.groundPosition - _activeCuriousChild!.position).distance <=
             36.0) {
           _feedCuriousChild(_activeCuriousChild!);
-          _simits.removeAt(i);
+          _simits.remove(simit);
           continue;
         }
       }
@@ -800,14 +806,14 @@ class VapurViewModel extends ChangeNotifier {
             .firstOrNull;
         if (dashingThief != null) {
           _resolveThiefSteal(dashingThief, simit);
-          _simits.removeAt(i);
+          _simits.remove(simit);
           continue;
         }
         if (simit.progress >= 0.78) {
           final thief = _findNearbyThiefSeagull(simit);
           if (thief != null) {
             _resolveThiefSteal(thief, simit);
-            _simits.removeAt(i);
+            _simits.remove(simit);
             continue;
           }
         }
@@ -819,20 +825,20 @@ class VapurViewModel extends ChangeNotifier {
           simit.progress <= 0.88) {
         final airHit = findAirCatchSeagull(simit.visualPosition);
         if (airHit != null) {
+          _simits.remove(simit);
           _resolvePlayerSimitHit(airHit, simit, airCatch: true);
-          _simits.removeAt(i);
           if (_phase != GamePhase.playing) return;
           continue;
         }
       }
 
       if (simit.progress >= 1.0) {
+        _simits.remove(simit);
         if (simit.fromRivalCouple) {
           _resolveRivalCoupleSimitLand(simit);
         } else {
           _resolvePlayerSimitLand(simit);
         }
-        _simits.removeAt(i);
         if (_phase != GamePhase.playing) return;
       }
     }
@@ -1285,6 +1291,7 @@ class VapurViewModel extends ChangeNotifier {
     _lives = SharedThrowMechanics.maxLives;
     _combo = 0;
     _bestCombo = 0;
+    _comboLifeBonusGranted = false;
     _servedCount = 0;
     _missedCount = 0;
     _lostLivesCount = 0;

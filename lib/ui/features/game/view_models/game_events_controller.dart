@@ -7,6 +7,7 @@ extension GameEventsController on GameViewModel {
     _lives = GameViewModel.maxLives;
     _combo = 0;
     _bestCombo = 0;
+    _comboLifeBonusGranted = false;
     _servedCount = 0;
     _missedCount = 0;
     _expiredTeaCount = 0;
@@ -45,6 +46,13 @@ extension GameEventsController on GameViewModel {
     _gustTimeRemaining = 0.0;
     _gustDirection = 1;
     _gustsTriggeredCount = 0;
+    _activeOkeyTile = null;
+    _okeyTileCooldown = 9.5 + _rng.nextDouble() * 3.5;
+    _activeBillUncle = null;
+    _billUncleCooldown = 14.0 + _rng.nextDouble() * 4.0;
+    _lastObstacleElapsed = -10.0;
+    _topAlertText = null;
+    _topAlertTimer = 0.0;
     _scheduleRandomFanGusts();
 
     _tables = _buildTables(level);
@@ -227,12 +235,7 @@ extension GameEventsController on GameViewModel {
     seat.specialBehaviorCooldown -= dt;
     if (seat.specialBehaviorCooldown > 0) return;
 
-    if (uncle.id == 'kemal' && seat.teaRatio > 0.30) {
-      seat.newspaperWarningTimer = 1.2;
-      seat.specialBehaviorCooldown = 7.0 + _rng.nextDouble() * 3.0;
-      seat.speech = 'Haberlere bakayım...';
-      seat.speechTimer = 1.2;
-    } else if (uncle.id == 'hayri' && seat.teaRatio > 0.34) {
+    if (uncle.id == 'hayri' && seat.teaRatio > 0.34) {
       // Hüptürükçü Hayri bir dikişte çayının %22'sini içer!
       seat.teaLeft = max(0.8, seat.teaLeft - seat.teaMax * 0.22);
       seat.specialBehaviorCooldown = 5.5 + _rng.nextDouble() * 2.5;
@@ -245,6 +248,129 @@ extension GameEventsController on GameViewModel {
       );
     } else {
       seat.specialBehaviorCooldown = 6.0;
+    }
+  }
+
+  bool get _canStartKiraathaneObstacle =>
+      !isFanGustWarning &&
+      !isFanGustActive &&
+      _activeOkeyTile == null &&
+      _activeBillUncle == null &&
+      (_elapsedTime - _lastObstacleElapsed) >= 3.5;
+
+  void _showKiraathaneAlert(String text, Color color, {double duration = 2.6}) {
+    _topAlertText = text;
+    _topAlertColor = color;
+    _topAlertTimer = duration;
+  }
+
+  void _updateKiraathaneObstacles(double dt) {
+    if (_topAlertTimer > 0) {
+      _topAlertTimer = max(0.0, _topAlertTimer - dt);
+    }
+
+    // 1) Okey taşı kafaya çarpması (Sv 3+, 3 sn nişan sarsar, can gitmez!)
+    final hasOkeyTile = level.levelNumber >= 3 || level.isEndless;
+    if (hasOkeyTile) {
+      if (_activeOkeyTile != null) {
+        final tile = _activeOkeyTile!;
+        tile.wobblePhase += dt;
+        if (tile.phase == OkeyTilePhase.warning) {
+          tile.warningRemaining -= dt;
+          if (tile.warningRemaining <= 0) {
+            tile.warningRemaining = 0;
+            tile.phase = OkeyTilePhase.dazed;
+            _showKiraathaneAlert(
+              'Okey taşı kafana çarptı!',
+              const Color(0xFFFBBF24),
+              duration: 3.0,
+            );
+            if (enableHaptics) {
+              HapticFeedback.mediumImpact();
+            }
+          }
+        } else {
+          tile.dazeRemaining -= dt;
+          if (tile.dazeRemaining <= 0) {
+            _activeOkeyTile = null;
+            _lastObstacleElapsed = _elapsedTime;
+            _okeyTileCooldown = 12.5 + _rng.nextDouble() * 4.5;
+          }
+        }
+      } else {
+        _okeyTileCooldown -= dt;
+        if (_okeyTileCooldown <= 0 && _canStartKiraathaneObstacle) {
+          final origin = _tables.isNotEmpty
+              ? _tables[_rng.nextInt(_tables.length)].center
+              : const Offset(195.0, 290.0);
+          _activeOkeyTile = OkeyTileBonkEvent(startPos: origin);
+          _lastObstacleElapsed = _elapsedTime;
+          _showKiraathaneAlert(
+            'Dikkat! Masadan okey taşı fırladı!',
+            const Color(0xFFFDE68A),
+            duration: 1.0,
+          );
+        }
+      }
+    }
+
+    // 2) "101 hesabı ödeyecek bu amcaya dikkat!" (Sv 5+, çarparsan -1 Can!)
+    final hasBillUncle = level.levelNumber >= 5 || level.isEndless;
+    if (hasBillUncle) {
+      if (_activeBillUncle != null) {
+        final u = _activeBillUncle!;
+        if (u.phase == BillUnclePhase.warning) {
+          u.warningRemaining -= dt;
+          if (u.warningRemaining <= 0) {
+            u.warningRemaining = 0;
+            u.phase = BillUnclePhase.crossing;
+          }
+        } else {
+          u.walkPhase += dt * 9.0;
+          final dir = u.fromLeft ? 1.0 : -1.0;
+          u.position = Offset(u.position.dx + dir * u.speed * dt, u.position.dy);
+          if (u.isOffScreen) {
+            _activeBillUncle = null;
+            _lastObstacleElapsed = _elapsedTime;
+            _billUncleCooldown = 14.5 + _rng.nextDouble() * 4.5;
+          }
+        }
+      } else {
+        _billUncleCooldown -= dt;
+        if (_billUncleCooldown <= 0 && _canStartKiraathaneObstacle) {
+          _activeBillUncle = BillPayingUncleEvent(fromLeft: _rng.nextBool());
+          _lastObstacleElapsed = _elapsedTime;
+          _showKiraathaneAlert(
+            '101 hesabı ödeyecek bu amcaya dikkat!',
+            const Color(0xFFF87171),
+            duration: 3.2,
+          );
+        }
+      }
+    }
+  }
+
+  void _handleBillUncleHit(BillPayingUncleEvent uncle) {
+    uncle.wasHit = true;
+    _combo = 0;
+    _lives--;
+    _playerSadTimer = 0.9;
+    _playerHappyTimer = 0.0;
+    lifeLossTracker.record('101 hesabı ödeyecek amcaya çarptın!');
+    _spawnSesameBurst(uncle.position, 14, golden: false);
+    _addBanner(
+      Offset(uncle.position.dx, uncle.position.dy - 28),
+      'Zaten 101 hesabı bana kaldı! -1 ♥',
+      const Color(0xFFF87171),
+      1.1,
+    );
+    if (enableHaptics) {
+      HapticFeedback.heavyImpact();
+    }
+    if (_lives <= 0) {
+      _handleDefeat();
+    } else {
+      notifyListeners();
     }
   }
 

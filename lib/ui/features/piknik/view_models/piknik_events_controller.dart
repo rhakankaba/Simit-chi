@@ -6,6 +6,16 @@ extension PiknikEventsController on PiknikViewModel {
   void _resolveSimitLand(PiknikFlyingSimit simit) {
     final land = simit.landingPoint;
 
+    // 0) İniş anında elinde tepsiyle kanat taşıyan dayıya çarpma (-1 Can!)
+    final wd = _activeWingDayi;
+    if (wd != null &&
+        wd.phase == WingTrayDayiPhase.crossing &&
+        !wd.wasHit &&
+        (land - wd.position).distance <= wd.hitRadius + 4.0) {
+      _handleWingDayiHit(wd);
+      return;
+    }
+
     // 1) Gölde süzülen KARPUZ isabeti: +1 CAN (maks. 5 can), skor/hedef sayacına SAYILMAZ!
     final melon = _activeWatermelon;
     if (melon != null &&
@@ -68,9 +78,10 @@ extension PiknikEventsController on PiknikViewModel {
 
     _combo++;
     if (_combo > _bestCombo) _bestCombo = _combo;
-    if (_combo > 0 &&
-        _combo % 5 == 0 &&
+    if (!_comboLifeBonusGranted &&
+        _combo >= 5 &&
         _lives < SharedThrowMechanics.maxLivesWithBonus) {
+      _comboLifeBonusGranted = true;
       _lives++;
       _addBanner(
         const Offset(195.0, 560.0),
@@ -245,6 +256,53 @@ extension PiknikEventsController on PiknikViewModel {
         'Gökten uçurtma alçalıyor!',
         const Color(0xFFFCA5A5),
         duration: 1.2,
+      );
+    }
+  }
+
+  void _handleWingDayiHit(WingTrayDayiEvent dayi) {
+    dayi.wasHit = true;
+    _spawnBurst(dayi.position, 14, golden: false);
+    _showTopNotice('Kanatlar döküldü!', const Color(0xFFF87171), duration: 2.4);
+    _loseLife(
+      Offset(dayi.position.dx, dayi.position.dy - 26),
+      'Kanat tepsisi döküldü! -1 ♥',
+    );
+  }
+
+  void _updateWingTrayDayi(double dt) {
+    if (level.levelNumber < 5) return;
+    if (_activeWingDayi != null) {
+      final d = _activeWingDayi!;
+      if (d.phase == WingTrayDayiPhase.warning) {
+        d.warningRemaining -= dt;
+        if (d.warningRemaining <= 0) {
+          d.warningRemaining = 0;
+          d.phase = WingTrayDayiPhase.crossing;
+        }
+      } else {
+        d.walkPhase += dt * 9.0;
+        final dir = d.fromLeft ? 1.0 : -1.0;
+        d.position = Offset(d.position.dx + dir * d.speed * dt, d.position.dy);
+        if (d.isOffScreen) {
+          _activeWingDayi = null;
+          _lastObstacleEventElapsed = _elapsedTime;
+          _wingDayiCooldown = 14.5 + _rng.nextDouble() * 4.5;
+        }
+      }
+      return;
+    }
+
+    _wingDayiCooldown -= dt;
+    if (_wingDayiCooldown <= 0 &&
+        _canStartNewObstacle &&
+        _activeWatermelon == null) {
+      _activeWingDayi = WingTrayDayiEvent(fromLeft: _rng.nextBool());
+      _lastObstacleEventElapsed = _elapsedTime;
+      _showTopNotice(
+        'Kanat tepsisi taşıyan dayı geçiyor!',
+        const Color(0xFFF87171),
+        duration: 2.8,
       );
     }
   }
@@ -603,6 +661,7 @@ extension PiknikEventsController on PiknikViewModel {
     _lives = SharedThrowMechanics.maxLives;
     _combo = 0;
     _bestCombo = 0;
+    _comboLifeBonusGranted = false;
     _servedCount = 0;
     _missedCount = 0;
     _watermelonRescuedCount = 0;
@@ -649,6 +708,8 @@ extension PiknikEventsController on PiknikViewModel {
     _activeSmoke = null;
     _activeBallBonk = null;
     _activeKite = null;
+    _activeWingDayi = null;
+    _wingDayiCooldown = 13.5 + _rng.nextDouble() * 4.0;
     _activeWatermelon = null;
     _topNotice = null;
     _activeTip = null;

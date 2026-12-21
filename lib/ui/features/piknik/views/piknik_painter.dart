@@ -94,6 +94,11 @@ class PiknikPainter extends CustomPainter {
       );
     }
 
+    // 4b. Elinde tepsiyle kanat taşıyan dayı (-1 Can engeli, Seviye 5+)
+    if (vm.activeWingDayi != null) {
+      _drawWingTrayDayi(canvas, vm.activeWingDayi!);
+    }
+
     // 5. Nişan kılavuzu (yoğun dumanda soluklaşır ve kilit halkası gizlenir!) ve mevcut 2D simitçi çocuk
     _drawAimAndPlayer(canvas, lockedTarget, smokeDensity: smokeDensity);
 
@@ -140,7 +145,162 @@ class PiknikPainter extends CustomPainter {
     }
 
     _drawTopNotice(canvas);
+    if (vm.activeWingDayi != null) {
+      _drawWingTrayDayiBanner(canvas, vm.activeWingDayi!);
+    }
     canvas.restore();
+  }
+
+  /// Elinde dumanı tüten mangal kanat tepsisi taşıyan piknik dayısı (-1 Can engeli).
+  void _drawWingTrayDayi(Canvas canvas, WingTrayDayiEvent dayi) {
+    if (dayi.phase != WingTrayDayiPhase.crossing) return;
+    final pos = dayi.position;
+    final bob = sin(dayi.walkPhase) * 2.6;
+    final dir = dayi.fromLeft ? 1.0 : -1.0;
+
+    // Kırmızı tehlike halkası
+    final pulse = 0.86 + sin(dayi.walkPhase * 1.4) * 0.14;
+    canvas.drawCircle(
+      pos,
+      dayi.hitRadius * pulse,
+      Paint()..color = const Color(0xFFEF4444).withValues(alpha: 0.22),
+    );
+    canvas.drawCircle(
+      pos,
+      dayi.hitRadius,
+      Paint()
+        ..color = const Color(0xFFEF4444).withValues(alpha: 0.85)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.0,
+    );
+
+    // Gölge
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(pos.dx, pos.dy + 22),
+        width: 36,
+        height: 11,
+      ),
+      Paint()..color = Colors.black.withValues(alpha: 0.30),
+    );
+
+    canvas.save();
+    canvas.translate(pos.dx, pos.dy + bob);
+
+    // Gövde (kareli piknik gömleği + mangal önlüğü)
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(-14, -4, 28, 24),
+        const Radius.circular(8),
+      ),
+      Paint()..color = const Color(0xFF15803D),
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(-9, -1, 18, 20),
+        const Radius.circular(4),
+      ),
+      Paint()..color = const Color(0xFFFEF3C7),
+    );
+
+    // Kafa + bıyık + güneş şapkası
+    canvas.drawCircle(
+      const Offset(0, -14),
+      11.0,
+      Paint()..color = const Color(0xFFF3C6A5),
+    );
+    canvas.drawArc(
+      Rect.fromCircle(center: const Offset(0, -16), radius: 11.5),
+      pi,
+      pi,
+      true,
+      Paint()..color = const Color(0xFFB45309),
+    );
+    canvas.drawCircle(const Offset(-3.5, -14.2), 1.4, Paint()..color = Colors.black87);
+    canvas.drawCircle(const Offset(3.5, -14.2), 1.4, Paint()..color = Colors.black87);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(-6, -11, 12, 3.2),
+        const Radius.circular(2),
+      ),
+      Paint()..color = const Color(0xFF451A03),
+    );
+
+    // Elinde taşıdığı metal tepsi + kızarmış tavuk kanatları + hafif duman
+    canvas.save();
+    canvas.translate(dir * 16, 2);
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset.zero, width: 28, height: 11),
+      Paint()..color = const Color(0xFFCBD5E1),
+    );
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset.zero, width: 28, height: 11),
+      Paint()
+        ..color = const Color(0xFF64748B)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2,
+    );
+    // 3 kızarmış kanat
+    for (final dx in const [-6.5, 0.0, 6.5]) {
+      canvas.drawOval(
+        Rect.fromCenter(center: Offset(dx, -2.5), width: 7.5, height: 5.0),
+        Paint()..color = const Color(0xFFC2410C),
+      );
+      canvas.drawCircle(
+        Offset(dx + 3.2, -3.5),
+        1.5,
+        Paint()..color = const Color(0xFFFEF3C7),
+      );
+    }
+    // Hafif duman
+    canvas.drawCircle(
+      Offset(-2, -10 - sin(dayi.walkPhase) * 2),
+      2.6,
+      Paint()..color = Colors.white.withValues(alpha: 0.45),
+    );
+    canvas.drawCircle(
+      Offset(4, -13 - cos(dayi.walkPhase) * 2),
+      2.2,
+      Paint()..color = Colors.white.withValues(alpha: 0.35),
+    );
+    canvas.restore();
+
+    // Baş üstü kırmızı "-1 ♥" tehlike rozeti
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(-16, -39, 32, 13),
+        const Radius.circular(6),
+      ),
+      Paint()..color = const Color(0xFFDC2626),
+    );
+    _drawText(
+      canvas,
+      '-1 ♥',
+      const Offset(0, -32.5),
+      fontSize: 8.2,
+      color: Colors.white,
+      bold: true,
+    );
+
+    canvas.restore();
+  }
+
+  void _drawWingTrayDayiBanner(Canvas canvas, WingTrayDayiEvent dayi) {
+    final isWarn = dayi.phase == WingTrayDayiPhase.warning;
+    ObstacleAlertBannerPainter.draw(
+      canvas,
+      center: const Offset(195, 110),
+      title: 'KANAT TEPSİLİ DAYI GEÇİYOR!',
+      subtitle: isWarn
+          ? 'Tepsiyle geçecek (${dayi.warningRemaining.toStringAsFixed(1)}s) — Sakın simit çarpma (-1 Can)!'
+          : 'Geçmesini bekle — Simit çarparsa kanatlar dökülür (-1 Can)!',
+      theme: ObstacleAlertTheme.fishingRod,
+      elapsedTime: vm.elapsedTime,
+      width: 326,
+      height: 52,
+      titleFontSize: 13.5,
+      subtitleFontSize: 9.6,
+    );
   }
 
   void _drawSpeechBubble(Canvas canvas, Offset pos, String text, double timer) {
@@ -212,7 +372,8 @@ class PiknikPainter extends CustomPainter {
     // Aktif engeller kendi büyük renkli pankartlarını zaten çizdiği için üst üste tekrar etme
     if (vm.activeSmoke != null ||
         vm.activeBallBonk != null ||
-        vm.activeKite != null) {
+        vm.activeKite != null ||
+        vm.activeWingDayi != null) {
       return;
     }
 

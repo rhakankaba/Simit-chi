@@ -212,10 +212,11 @@ extension VapurSimitResolution on VapurViewModel {
       }
     }
 
-    // 5x kombo serisinde tüm bölüm ve seviyelerde +1 Can bonusu!
-    if (_combo > 0 &&
-        _combo % 5 == 0 &&
+    // 5x kombo serisinde bölüm başına 1 kez +1 Can bonusu!
+    if (!_comboLifeBonusGranted &&
+        _combo >= 5 &&
         _lives < SharedThrowMechanics.maxLivesWithBonus) {
+      _comboLifeBonusGranted = true;
       _lives++;
       _showTopNotice(
         '${_combo}x KOMBO! +1 ♥',

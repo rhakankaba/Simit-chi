@@ -29,6 +29,16 @@ extension GameSimitResolution on GameViewModel {
     final land = simit.landingPoint;
     final goldenMult = simit.isGolden ? 2 : 1;
 
+    // 101 hesabı ödeyecek amcaya iniş anında çarpma (-1 Can!)
+    final billUncle = _activeBillUncle;
+    if (billUncle != null &&
+        billUncle.phase == BillUnclePhase.crossing &&
+        !billUncle.wasHit &&
+        (land - billUncle.position).distance <= billUncle.hitRadius + 4.0) {
+      _handleBillUncleHit(billUncle);
+      return;
+    }
+
     // 0. Masaya zıplayan kediye çarparsa kedi simidi patiler!
     if (_activeCat != null && (land - _activeCat!.position).distance <= 26.0) {
       _combo = 0;
@@ -56,9 +66,10 @@ extension GameSimitResolution on GameViewModel {
         (hitSeat == null || dCayci <= (land - hitSeat.seatCenter).distance)) {
       _combo++;
       if (_combo > _bestCombo) _bestCombo = _combo;
-      if (_combo > 0 &&
-          _combo % 5 == 0 &&
+      if (!_comboLifeBonusGranted &&
+          _combo >= 5 &&
           _lives < GameViewModel.maxLivesWithBonus) {
+        _comboLifeBonusGranted = true;
         _lives++;
         _addBanner(
           Offset(GameViewModel.playerPos.dx, GameViewModel.playerPos.dy - 54),
@@ -144,9 +155,10 @@ extension GameSimitResolution on GameViewModel {
       final table = _tables[hitSeat.tableId];
       _combo++;
       if (_combo > _bestCombo) _bestCombo = _combo;
-      if (_combo > 0 &&
-          _combo % 5 == 0 &&
+      if (!_comboLifeBonusGranted &&
+          _combo >= 5 &&
           _lives < GameViewModel.maxLivesWithBonus) {
+        _comboLifeBonusGranted = true;
         _lives++;
         _addBanner(
           Offset(GameViewModel.playerPos.dx, GameViewModel.playerPos.dy - 54),

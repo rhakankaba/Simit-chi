@@ -119,6 +119,61 @@ class ScheduledFanGust {
   bool triggered;
 }
 
+/// Kıraathane Engeli 1 (Sv 3+): Masadan fırlayan okey taşı kafaya çarpar,
+/// 3 saniye boyunca nişangâh ve güç çubuğu sarsılır (can kaybı YOK!).
+enum OkeyTilePhase { warning, dazed }
+
+class OkeyTileBonkEvent {
+  OkeyTileBonkEvent({
+    required this.startPos,
+    this.warningRemaining = 1.0,
+    this.dazeRemaining = 3.0,
+    this.phase = OkeyTilePhase.warning,
+  });
+
+  final Offset startPos;
+  double warningRemaining;
+  double dazeRemaining;
+  OkeyTilePhase phase;
+  double wobblePhase = 0.0;
+
+  double get approachProgress => (1.0 - warningRemaining).clamp(0.0, 1.0);
+
+  double get aimWobbleRadians =>
+      phase == OkeyTilePhase.dazed ? sin(wobblePhase * 7.8) * 0.34 : 0.0;
+
+  double get chargeWobbleDelta =>
+      phase == OkeyTilePhase.dazed ? sin(wobblePhase * 10.5) * 0.14 : 0.0;
+}
+
+/// Kıraathane Engeli 2 (Sv 5+): "101 hesabı ödeyecek bu amcaya dikkat!"
+/// 1,5 sn ön uyarıdan sonra koridordan geçer; simit çarparsa -1 Can gider!
+enum BillUnclePhase { warning, crossing }
+
+class BillPayingUncleEvent {
+  BillPayingUncleEvent({
+    required this.fromLeft,
+    this.warningRemaining = 1.5,
+    this.phase = BillUnclePhase.warning,
+    this.speed = 86.0,
+    this.hitRadius = 30.0,
+    this.wasHit = false,
+  }) : position = Offset(fromLeft ? -26.0 : 416.0, 356.0);
+
+  final bool fromLeft;
+  double warningRemaining;
+  BillUnclePhase phase;
+  Offset position;
+  final double speed;
+  final double hitRadius;
+  bool wasHit;
+  double walkPhase = 0.0;
+
+  bool get isOffScreen =>
+      phase == BillUnclePhase.crossing &&
+      (fromLeft ? position.dx > 420.0 : position.dx < -30.0);
+}
+
 /// Kıraathane simit fırlatma oyununun tüm 60fps simülasyonunu yöneten ViewModel.
 class GameViewModel extends ChangeNotifier {
   GameViewModel({
@@ -219,6 +274,7 @@ class GameViewModel extends ChangeNotifier {
   final LifeLossTracker lifeLossTracker = LifeLossTracker();
   int _combo = 0;
   int _bestCombo = 0;
+  bool _comboLifeBonusGranted = false;
   int _servedCount = 0;
   int _missedCount = 0;
   int _expiredTeaCount = 0;
@@ -268,6 +324,16 @@ class GameViewModel extends ChangeNotifier {
   double _gustTimeRemaining = 0.0;
   int _gustDirection = 1; // -1 sol, +1 sağ
   int _gustsTriggeredCount = 0;
+
+  // Kıraathane yeni engelleri: Okey taşı (Sv 3+) & 101 hesabı ödeyecek amca (Sv 5+)
+  OkeyTileBonkEvent? _activeOkeyTile;
+  double _okeyTileCooldown = 11.0;
+  BillPayingUncleEvent? _activeBillUncle;
+  double _billUncleCooldown = 15.0;
+  double _lastObstacleElapsed = -10.0;
+  String? _topAlertText;
+  double _topAlertTimer = 0.0;
+  Color _topAlertColor = const Color(0xFFFCA5A5);
 
   // Aktif sahne varlıkları
   late List<TableInstance> _tables;
@@ -341,6 +407,21 @@ class GameViewModel extends ChangeNotifier {
   int get gustsTriggeredCount => _gustsTriggeredCount;
   List<ScheduledFanGust> get scheduledGusts =>
       List.unmodifiable(_scheduledGusts);
+  OkeyTileBonkEvent? get activeOkeyTile => _activeOkeyTile;
+  BillPayingUncleEvent? get activeBillUncle => _activeBillUncle;
+  bool get isOkeyTileDazed => _activeOkeyTile?.phase == OkeyTilePhase.dazed;
+  String? get topAlertText => _topAlertTimer > 0 ? _topAlertText : null;
+  Color get topAlertColor => _topAlertColor;
+  double get effectiveAimAngle =>
+      (_aimAngle + (_activeOkeyTile?.aimWobbleRadians ?? 0.0)).clamp(
+        -pi * 0.86,
+        -pi * 0.14,
+      );
+  double get effectiveChargeValue =>
+      (_chargeValue + (_activeOkeyTile?.chargeWobbleDelta ?? 0.0)).clamp(
+        0.02,
+        1.0,
+      );
 
   /// Anlık tavan vantilatörü rüzgarı (yalnızca rüzgarlı bölümlerde sıfırdan farklı).
   double get currentWindX {
@@ -350,10 +431,11 @@ class GameViewModel extends ChangeNotifier {
 
   /// Mevcut şarj değerine göre fırlatma mesafesi (px).
   double get currentThrowDistance =>
-      minThrowDistance + _chargeValue * (maxThrowDistance - minThrowDistance);
+      minThrowDistance +
+      effectiveChargeValue * (maxThrowDistance - minThrowDistance);
 
   /// Mevcut şarj değerine göre tahmini uçuş süresi (sn).
-  double get currentFlightDuration => 0.36 + _chargeValue * 0.34;
+  double get currentFlightDuration => 0.36 + effectiveChargeValue * 0.34;
 
   /// Mevcut nişan ve şarj ile simitin ineceği tahmini nokta (esinti kayması dahil!).
   Offset get predictedLandingPoint {
@@ -370,10 +452,10 @@ class GameViewModel extends ChangeNotifier {
     }
     return Offset(
       playerPos.dx +
-          cos(_aimAngle) * dist +
-          currentWindX * _chargeValue +
+          cos(effectiveAimAngle) * dist +
+          currentWindX * effectiveChargeValue +
           expectedGustDrift,
-      playerPos.dy + sin(_aimAngle) * dist,
+      playerPos.dy + sin(effectiveAimAngle) * dist,
     );
   }
 
@@ -546,12 +628,12 @@ class GameViewModel extends ChangeNotifier {
 
     final dist = currentThrowDistance;
     final rawTarget = Offset(
-      playerPos.dx + cos(_aimAngle) * dist,
-      playerPos.dy + sin(_aimAngle) * dist,
+      playerPos.dx + cos(effectiveAimAngle) * dist,
+      playerPos.dy + sin(effectiveAimAngle) * dist,
     );
-    final windDrift = currentWindX * _chargeValue;
+    final windDrift = currentWindX * effectiveChargeValue;
     final flightDuration = currentFlightDuration;
-    final peakZ = 56.0 + _chargeValue * 86.0;
+    final peakZ = 56.0 + effectiveChargeValue * 86.0;
     final spinSign = _rng.nextBool() ? 1.0 : -1.0;
 
     _traySimits = max(0, _traySimits - 1);
@@ -711,8 +793,9 @@ class GameViewModel extends ChangeNotifier {
       }
     }
 
-    // 1c. Özel olaylar: Masaya zıplayan kedi & Muhtar ziyareti
+    // 1c. Özel olaylar: Masaya zıplayan kedi, Muhtar ziyareti, Okey taşı (Sv 3+) & 101 Amca (Sv 5+)
     _updateSpecialEvents(safeDt);
+    _updateKiraathaneObstacles(safeDt);
 
     // 2. Basılı tutma mesafe şarjı (iptal konumundaysa şarj durur)
     if (_isCharging && !_isThrowCancelled) {
@@ -757,6 +840,20 @@ class GameViewModel extends ChangeNotifier {
             color: const Color(0xFFF7E6B7),
           ),
         );
+      }
+
+      // Havada 101 hesabı ödeyecek amcaya çarpma kontrolü (-1 Can!)
+      final billUncle = _activeBillUncle;
+      if (billUncle != null &&
+          billUncle.phase == BillUnclePhase.crossing &&
+          !billUncle.wasHit &&
+          simit.progress >= 0.25 &&
+          simit.progress <= 0.94 &&
+          (simit.groundPosition - billUncle.position).distance <=
+              billUncle.hitRadius) {
+        _handleBillUncleHit(billUncle);
+        _simits.removeAt(i);
+        continue;
       }
 
       if (simit.progress >= 1.0) {

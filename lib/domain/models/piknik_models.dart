@@ -330,6 +330,35 @@ class FlyingKiteEvent {
   double swipeOffsetY = 0.0;
 }
 
+/// ENGEL 4 — ELİNDE TEPSİYLE KANAT TAŞIYAN DAYI (Seviye 5+, -1 Can!):
+/// Altın Günündeki tepsiyle çay dağıtan gelin gibi 1,5 sn ön uyarıdan sonra
+/// piknik alanından elinde dumanı tüten kanat tepsisiyle geçer. Çarparsan -1 Can!
+enum WingTrayDayiPhase { warning, crossing }
+
+class WingTrayDayiEvent {
+  WingTrayDayiEvent({
+    required this.fromLeft,
+    this.warningRemaining = 1.5,
+    this.phase = WingTrayDayiPhase.warning,
+    this.speed = 86.0,
+    this.hitRadius = 30.0,
+    this.wasHit = false,
+  }) : position = Offset(fromLeft ? -26.0 : 416.0, 392.0);
+
+  final bool fromLeft;
+  double warningRemaining;
+  WingTrayDayiPhase phase;
+  Offset position;
+  final double speed;
+  final double hitRadius;
+  bool wasHit;
+  double walkPhase = 0.0;
+
+  bool get isOffScreen =>
+      phase == WingTrayDayiPhase.crossing &&
+      (fromLeft ? position.dx > 420.0 : position.dx < -30.0);
+}
+
 /// BONUS — GÖLDE KARPUZ (+1 CAN, Seviye 5+):
 /// Göl kıyısındaki semaverci çocuk karpuzu göle kaçırır; kısa bir düşme/sıçrama
 /// animasyonundan sonra suda kıyıdan açığa doğru yavaşça süzülür.

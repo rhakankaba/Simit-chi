@@ -126,6 +126,7 @@ class PazarPainter extends CustomPainter {
 
     // Nişan çizgisi, rüzgar kayma halkası ve geleneksel simitçi çocuk
     _drawAimAndPlayer(canvas, locked);
+    _drawMarketCartAndDaze(canvas);
 
     // Havadaki simitler
     for (final simit in vm.simits) {
@@ -155,7 +156,87 @@ class PazarPainter extends CustomPainter {
     }
 
     _drawTopNotice(canvas);
+    _drawMarketCartBanner(canvas);
     canvas.restore();
+  }
+
+  void _drawMarketCartAndDaze(Canvas canvas) {
+    final cart = vm.activeCart;
+    if (cart == null) return;
+
+    if (cart.phase == PazarCartPhase.warning) {
+      final t = cart.approachProgress;
+      final startX = cart.fromLeft ? 18.0 : 372.0;
+      final endX = cart.fromLeft ? 168.0 : 222.0;
+      final cx = startX + (endX - startX) * t;
+      const cy = 628.0;
+
+      canvas.save();
+      canvas.translate(cx, cy);
+      // Tekerlekli pazar arabası (ekose kumaş + tutma sapı + 2 tekerlek)
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          const Rect.fromLTWH(-14, -22, 28, 30),
+          const Radius.circular(6),
+        ),
+        Paint()..color = const Color(0xFFDC2626),
+      );
+      // Ekose şeritler
+      final plaidPaint = Paint()
+        ..color = const Color(0xFFFEF08A).withValues(alpha: 0.75)
+        ..strokeWidth = 2.0;
+      canvas.drawLine(const Offset(-14, -12), const Offset(14, -12), plaidPaint);
+      canvas.drawLine(const Offset(-14, -2), const Offset(14, -2), plaidPaint);
+      canvas.drawLine(const Offset(-4, -22), const Offset(-4, 8), plaidPaint);
+      canvas.drawLine(const Offset(5, -22), const Offset(5, 8), plaidPaint);
+      // Sap
+      canvas.drawLine(
+        const Offset(0, -22),
+        Offset(cart.fromLeft ? -8 : 8, -34),
+        Paint()
+          ..color = const Color(0xFF334155)
+          ..strokeWidth = 2.8
+          ..strokeCap = StrokeCap.round,
+      );
+      // Tekerlekler
+      canvas.drawCircle(const Offset(-8, 10), 5.5, Paint()..color = const Color(0xFF1E293B));
+      canvas.drawCircle(const Offset(8, 10), 5.5, Paint()..color = const Color(0xFF1E293B));
+      canvas.drawCircle(const Offset(-8, 10), 2.2, Paint()..color = const Color(0xFFCBD5E1));
+      canvas.drawCircle(const Offset(8, 10), 2.2, Paint()..color = const Color(0xFFCBD5E1));
+      canvas.restore();
+    } else {
+      // 3 sn sersemlik yıldızları (Simitçi etrafında)
+      final head = Offset(
+        SharedThrowMechanics.playerPos.dx,
+        SharedThrowMechanics.playerPos.dy - 36,
+      );
+      for (int i = 0; i < 3; i++) {
+        final a = cart.wobblePhase * 5.2 + i * (2 * pi / 3);
+        canvas.drawCircle(
+          Offset(head.dx + cos(a) * 18.0, head.dy + sin(a) * 6.5),
+          3.4,
+          Paint()..color = const Color(0xFFFACC15),
+        );
+      }
+    }
+  }
+
+  void _drawMarketCartBanner(Canvas canvas) {
+    final cart = vm.activeCart;
+    if (cart == null || cart.phase != PazarCartPhase.dazed) return;
+    ObstacleAlertBannerPainter.draw(
+      canvas,
+      center: const Offset(195, 102),
+      title: 'Pazar arabası ayağına çarptı!',
+      subtitle:
+          'Nişangâh ${cart.dazeRemaining.toStringAsFixed(1)} sn şaşıyor — birazdan düzelir!',
+      theme: ObstacleAlertTheme.tableCat,
+      elapsedTime: vm.elapsedTime,
+      width: 312,
+      height: 52,
+      titleFontSize: 13.8,
+      subtitleFontSize: 9.8,
+    );
   }
 
   void _drawTopNotice(Canvas canvas) {

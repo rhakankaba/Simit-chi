@@ -690,6 +690,8 @@ class ObstacleAlertBannerPainter {
     }
   }
 
+  static String? fontFamilyOverride;
+
   static void _drawOutlinedText(
     Canvas canvas,
     String text,
@@ -704,6 +706,7 @@ class ObstacleAlertBannerPainter {
       text: TextSpan(
         text: text,
         style: TextStyle(
+          fontFamily: fontFamilyOverride,
           fontSize: fontSize,
           fontWeight: FontWeight.w900,
           foreground: Paint()
@@ -726,6 +729,7 @@ class ObstacleAlertBannerPainter {
       text: TextSpan(
         text: text,
         style: TextStyle(
+          fontFamily: fontFamilyOverride,
           fontSize: fontSize,
           fontWeight: FontWeight.w900,
           color: color,

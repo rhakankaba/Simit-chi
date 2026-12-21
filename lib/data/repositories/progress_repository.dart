@@ -1304,6 +1304,35 @@ class ProgressRepository {
     return map;
   }
 
+  /// Sonsuz / Antrenman Modu için her bölümde oyuncunun oynayıp geçtiği (en az 1★ aldığı)
+  /// seviye numaralarını döndürür (`chapterId -> {1, 2, ...}`).
+  Future<Map<String, Set<int>>> loadCompletedLevelsByChapter() async {
+    final prefs = await _ensurePrefs();
+    final specs = <(String, String Function(int))>[
+      ('kiraathane', (n) => 'level_${n}_stars'),
+      ('vapur', (n) => 'vapur_level_${n}_stars'),
+      ('pazar', (n) => 'pazar_level_${n}_stars'),
+      ('hamam', (n) => 'hamam_level_${n}_stars'),
+      ('piknik', (n) => 'piknik_level_${n}_stars'),
+      ('dugun', (n) => 'dugun_level_${n}_stars'),
+      ('bayram', (n) => 'bayram_level_${n}_stars'),
+      ('altin_gunu', (n) => 'altin_gunu_level_${n}_stars'),
+      ('mahalle_maci', (n) => 'mahalle_maci_level_${n}_stars'),
+      ('asker_ugurlama', (n) => 'asker_ugurlama_level_${n}_stars'),
+    ];
+    final result = <String, Set<int>>{};
+    for (final (id, keyFn) in specs) {
+      final passed = <int>{};
+      for (var lv = 1; lv <= 10; lv++) {
+        if ((prefs.getInt(keyFn(lv)) ?? 0) > 0) {
+          passed.add(lv);
+        }
+      }
+      result[id] = passed;
+    }
+    return result;
+  }
+
   Future<bool> isAnitkabirCompleted() async {
     final prefs = await _ensurePrefs();
     return prefs.getBool(_keyAnitkabirCompleted) ?? false;
