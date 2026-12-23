@@ -870,6 +870,7 @@ extension PazarSceneryPainter on PazarPainter {
       text: TextSpan(
         text: vm.vendorBubbleText,
         style: TextStyle(
+          fontFamily: ObstacleAlertBannerPainter.fontFamilyOverride,
           fontSize: 8.6,
           fontWeight: FontWeight.w800,
           color: const Color(0xFF78350F).withValues(alpha: alpha),

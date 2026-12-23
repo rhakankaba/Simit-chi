@@ -144,6 +144,7 @@ class HamamPainter extends CustomPainter {
         style: TextStyle(
           fontSize: 8.6,
           fontWeight: FontWeight.w800,
+          fontFamily: ObstacleAlertBannerPainter.fontFamilyOverride,
           color: const Color(0xFF78350F).withValues(alpha: alpha),
         ),
       ),
@@ -204,6 +205,7 @@ class HamamPainter extends CustomPainter {
           style: TextStyle(
             fontSize: fontSize,
             fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
+            fontFamily: ObstacleAlertBannerPainter.fontFamilyOverride,
             foreground: Paint()
               ..style = PaintingStyle.stroke
               ..strokeWidth = 2.8
@@ -225,6 +227,7 @@ class HamamPainter extends CustomPainter {
         style: TextStyle(
           fontSize: fontSize,
           fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
+          fontFamily: ObstacleAlertBannerPainter.fontFamilyOverride,
           color: color,
         ),
       ),

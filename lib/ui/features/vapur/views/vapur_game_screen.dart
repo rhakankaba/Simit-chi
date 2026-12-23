@@ -15,6 +15,7 @@ import '../../../../domain/models/cosmetics.dart';
 import '../../../../domain/models/vapur_models.dart';
 import '../../../../domain/models/vapur_rewards.dart';
 import '../../../core/life_feedback_widgets.dart';
+import '../../../core/next_chapter_router.dart';
 import '../../../core/rewarded_revive_button.dart';
 import '../../../core/single_touch_arena.dart';
 import '../../../core/theme.dart';
@@ -751,17 +752,36 @@ class _VapurGameScreenState extends State<VapurGameScreen>
               ),
             ),
             const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: _loadNextLevel,
-                child: Text(
-                  hasNext
-                      ? 'Sonraki Bölüme Geç (Bölüm ${_vm.level.levelNumber + 1})'
-                      : 'Vapur Bölümlerine Dön',
+            VictoryReviewHook(
+              levelNumber: _vm.level.levelNumber,
+              earnedStars: _vm.earnedStars,
+            ),
+            if (hasNext)
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: _loadNextLevel,
+                  child: Text(
+                    'Sonraki Bölüme Geç (Bölüm ${_vm.level.levelNumber + 1})',
+                  ),
+                ),
+              )
+            else ...[
+              NextChapterUnlockCallout(
+                currentChapter: SimitChapterId.vapur,
+                progressRepository: widget.progressRepository,
+                aimAssist: _vm.aimAssist,
+                soundEnabled: _vm.soundEnabled,
+                cosmetics: widget.cosmetics,
+              ),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton(
+                  onPressed: _loadNextLevel,
+                  child: const Text('Vapur Bölümlerine Dön'),
                 ),
               ),
-            ),
+            ],
             const SizedBox(height: 8),
             SizedBox(
               width: double.infinity,

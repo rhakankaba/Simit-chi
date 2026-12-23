@@ -276,6 +276,7 @@ class PazarPainter extends CustomPainter {
         text: TextSpan(
           text: text,
           style: TextStyle(
+            fontFamily: ObstacleAlertBannerPainter.fontFamilyOverride,
             fontSize: fontSize,
             fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
             foreground: Paint()
@@ -297,6 +298,7 @@ class PazarPainter extends CustomPainter {
       text: TextSpan(
         text: text,
         style: TextStyle(
+          fontFamily: ObstacleAlertBannerPainter.fontFamilyOverride,
           fontSize: fontSize,
           fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
           color: color,

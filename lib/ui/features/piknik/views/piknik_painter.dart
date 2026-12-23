@@ -311,6 +311,7 @@ class PiknikPainter extends CustomPainter {
         style: TextStyle(
           fontSize: 8.6,
           fontWeight: FontWeight.w800,
+          fontFamily: ObstacleAlertBannerPainter.fontFamilyOverride,
           color: const Color(0xFF1C1917).withValues(alpha: alpha),
         ),
       ),
@@ -421,6 +422,7 @@ class PiknikPainter extends CustomPainter {
           style: TextStyle(
             fontSize: fontSize,
             fontWeight: weight,
+            fontFamily: ObstacleAlertBannerPainter.fontFamilyOverride,
             foreground: Paint()
               ..style = PaintingStyle.stroke
               ..strokeWidth = 2.6
@@ -438,7 +440,12 @@ class PiknikPainter extends CustomPainter {
     final tp = TextPainter(
       text: TextSpan(
         text: text,
-        style: TextStyle(fontSize: fontSize, fontWeight: weight, color: color),
+        style: TextStyle(
+          fontSize: fontSize,
+          fontWeight: weight,
+          fontFamily: ObstacleAlertBannerPainter.fontFamilyOverride,
+          color: color,
+        ),
       ),
       textAlign: TextAlign.center,
       textDirection: TextDirection.ltr,

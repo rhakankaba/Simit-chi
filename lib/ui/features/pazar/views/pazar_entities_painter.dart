@@ -130,6 +130,7 @@ extension PazarEntitiesPainter on PazarPainter {
         text: TextSpan(
           text: c.speech,
           style: TextStyle(
+            fontFamily: ObstacleAlertBannerPainter.fontFamilyOverride,
             fontSize: 8.6,
             fontWeight: FontWeight.w800,
             color: const Color(0xFF065F46).withValues(alpha: alpha),

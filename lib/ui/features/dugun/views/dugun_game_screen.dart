@@ -14,6 +14,7 @@ import '../../../../domain/mechanics/throw_mechanics.dart';
 import '../../../../domain/models/cosmetics.dart';
 import '../../../../domain/models/dugun_models.dart';
 import '../../../core/life_feedback_widgets.dart';
+import '../../../core/next_chapter_router.dart';
 import '../../../core/rewarded_revive_button.dart';
 import '../../../core/single_touch_arena.dart';
 import '../../../core/theme.dart';
@@ -566,6 +567,10 @@ class _DugunGameScreenState extends State<DugunGameScreen>
               ),
               const SizedBox(height: 16),
               if (won) ...[
+                VictoryReviewHook(
+                  levelNumber: widget.level.levelNumber,
+                  earnedStars: _vm.earnedStars,
+                ),
                 if (widget.level.levelNumber <
                     DugunLevelCatalog.levels.length) ...[
                   SizedBox(
@@ -582,7 +587,14 @@ class _DugunGameScreenState extends State<DugunGameScreen>
                     ),
                   ),
                   const SizedBox(height: 8),
-                ],
+                ] else
+                  NextChapterUnlockCallout(
+                    currentChapter: SimitChapterId.dugun,
+                    progressRepository: widget.progressRepository,
+                    aimAssist: _vm.aimAssist,
+                    soundEnabled: _vm.soundEnabled,
+                    cosmetics: widget.cosmetics,
+                  ),
                 SizedBox(
                   width: double.infinity,
                   child: OutlinedButton.icon(

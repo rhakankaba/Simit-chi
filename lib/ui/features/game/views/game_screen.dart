@@ -12,6 +12,7 @@ import '../../../../data/services/voice_audio_service.dart';
 import '../../../../domain/models/cosmetics.dart';
 import '../../../../domain/models/level_definition.dart';
 import '../../../core/life_feedback_widgets.dart';
+import '../../../core/next_chapter_router.dart';
 import '../../../core/rewarded_revive_button.dart';
 import '../../../core/single_touch_arena.dart';
 import '../../../core/theme.dart';
@@ -724,15 +725,38 @@ class _GameScreenState extends State<GameScreen>
             ),
           ),
           const SizedBox(height: 18),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: _loadNextLevel,
-              child: Text(
-                hasNext ? 'Sonraki Bölüme Geç' : 'Tüm Bölümler Bitti!',
+          VictoryReviewHook(
+            levelNumber: _vm.level.levelNumber,
+            earnedStars: _vm.earnedStars,
+          ),
+          if (hasNext)
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: _loadNextLevel,
+                child: const Text('Sonraki Bölüme Geç'),
+              ),
+            )
+          else ...[
+            NextChapterUnlockCallout(
+              currentChapter: SimitChapterId.kiraathane,
+              progressRepository: widget.progressRepository,
+              aimAssist: _vm.aimAssist,
+              soundEnabled: _vm.soundEnabled,
+              cosmetics: widget.cosmetics,
+            ),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: KiraathaneTheme.creamText,
+                  side: const BorderSide(color: KiraathaneTheme.cardBorder),
+                ),
+                onPressed: _loadNextLevel,
+                child: const Text('Kıraathane Bölümlerine Dön'),
               ),
             ),
-          ),
+          ],
           const SizedBox(height: 8),
           SizedBox(
             width: double.infinity,

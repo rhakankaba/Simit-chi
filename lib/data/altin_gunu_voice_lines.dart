@@ -68,7 +68,7 @@ class AltinGunuVoiceLines {
     'Böreğin de tadına bak.',
     'Sen kimin oğlusun bakayım?',
     'Maşallah, pek de tatlısın.',
-    'Filinti gibi çocuk.',
+    'Filinta gibi çocuk.',
     'Nazar değmesin ayol.',
     'Çay verin evladıma.',
     'Nazar değmesin sana.',
