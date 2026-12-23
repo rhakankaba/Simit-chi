@@ -157,6 +157,9 @@ class GoogleRewardedAdService implements RewardedAdController {
         debugPrint('Ödüllü reklam gösterilemedi: ${error.message}');
         failedAd.dispose();
         if (!completer.isCompleted) completer.complete(false);
+        if (!_disposed) {
+          unawaited(preload());
+        }
       },
     );
 

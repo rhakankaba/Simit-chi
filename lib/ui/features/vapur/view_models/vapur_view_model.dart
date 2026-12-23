@@ -256,8 +256,7 @@ class VapurViewModel extends ChangeNotifier {
   int get lostLivesCount => _lostLivesCount;
   int get earnedStars => _earnedStars;
   bool get rewardedReviveUsed => _rewardedReviveUsed;
-  bool get canUseRewardedRevive =>
-      _phase == GamePhase.lost && !_rewardedReviveUsed;
+  bool get canUseRewardedRevive => _phase == GamePhase.lost;
   int get coupleBeatsCount => _coupleBeatsCount;
   int get rodRescuesCount => _rodRescuesCount;
   int get thiefStealsCount => _thiefStealsCount;

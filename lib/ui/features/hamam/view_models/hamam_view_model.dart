@@ -156,8 +156,7 @@ class HamamViewModel extends ChangeNotifier {
   int get throwsCount => _throwsCount;
   int get earnedStars => _earnedStars;
   bool get rewardedReviveUsed => _rewardedReviveUsed;
-  bool get canUseRewardedRevive =>
-      _phase == GamePhase.lost && !_rewardedReviveUsed;
+  bool get canUseRewardedRevive => _phase == GamePhase.lost;
   int get traySimits => _tray.count;
   double get simitRefillProgress => _tray.refillProgress;
   bool get canThrowNow => _tray.canThrow;

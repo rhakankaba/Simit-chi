@@ -367,8 +367,8 @@ class GameViewModel extends ChangeNotifier {
   bool get aimAssist => _aimAssist;
   bool get soundEnabled => _soundEnabled;
   bool get showTutorial => _showTutorial && _phase == GamePhase.playing;
-  bool get canUseRewardedRevive =>
-      _phase == GamePhase.lost && !_rewardedReviveUsed;
+  bool get rewardedReviveUsed => _rewardedReviveUsed;
+  bool get canUseRewardedRevive => _phase == GamePhase.lost;
   CosmeticLoadout get cosmetics => _cosmetics;
   bool get isEndless => level.isEndless;
   double get endlessElapsed => _endlessElapsed;

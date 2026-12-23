@@ -935,14 +935,16 @@ void main() {
       expect(vm.lives, 1);
       expect(vm.canUseRewardedRevive, isFalse);
 
-      // Lose again -> expiredTeaCount is now 4 and revive is no longer available!
+      // Lose again -> expiredTeaCount is now 4 and revive is STILL available!
       for (var i = 0; i < 1000 && vm.phase == GamePhase.playing; i++) {
         vm.tick(0.05);
       }
       expect(vm.phase, GamePhase.lost);
       expect(vm.expiredTeaCount, 4);
-      expect(vm.canUseRewardedRevive, isFalse);
-      expect(vm.reviveWithRewardedLife(), isFalse);
+      expect(vm.canUseRewardedRevive, isTrue);
+      expect(vm.reviveWithRewardedLife(), isTrue);
+      expect(vm.phase, GamePhase.playing);
+      expect(vm.lives, 1);
     });
 
     test('SpriteCache generates consistent keys for uncle poses, tea levels, and cayci frames', () {
@@ -3393,7 +3395,7 @@ void main() {
         vVm.tick(0.05);
       }
       expect(vVm.phase, GamePhase.lost);
-      expect(vVm.canUseRewardedRevive, isFalse);
+      expect(vVm.canUseRewardedRevive, isTrue);
       await Future<void>.delayed(Duration.zero);
       expect(await vapurRepo.getTotalSimitsServed(), vapurServed);
 

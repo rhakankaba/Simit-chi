@@ -842,7 +842,7 @@ class _VapurGameScreenState extends State<VapurGameScreen>
               RewardedReviveButton(
                 adController: _rewardedAdService,
                 onReviveGranted: _vm.reviveWithRewardedLife,
-                label: 'Reklam İzle · +1 Hak (1 Kez)',
+                label: 'Reklam İzle · +1 Canla Devam Et',
               ),
               const SizedBox(height: 8),
             ],

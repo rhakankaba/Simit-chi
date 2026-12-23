@@ -127,8 +127,7 @@ class PazarViewModel extends ChangeNotifier {
   int get missedCount => _missedCount;
   int get earnedStars => _earnedStars;
   bool get rewardedReviveUsed => _rewardedReviveUsed;
-  bool get canUseRewardedRevive =>
-      _phase == GamePhase.lost && !_rewardedReviveUsed;
+  bool get canUseRewardedRevive => _phase == GamePhase.lost;
   int get zabitaHitsCount => _zabitaHitsCount;
   int get streetKidsShooedCount => _streetKidsShooedCount;
   int get streetKidStealsCount => _streetKidStealsCount;
