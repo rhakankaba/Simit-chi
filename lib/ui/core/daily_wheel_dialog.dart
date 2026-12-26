@@ -127,8 +127,9 @@ class _WheelPainter extends CustomPainter {
       );
     }
 
-    // Dilim etiketleri
-    final fontSize = n >= 8 ? 9.5 : 11.5;
+    // Dilim etiketleri (30 dilimli numaralı çark için dış kenara hizalanır!)
+    final fontSize = n >= 20 ? 8.2 : (n >= 8 ? 9.5 : 11.5);
+    final labelDistFactor = n >= 20 ? 0.79 : 0.62;
     for (var i = 0; i < n; i++) {
       final mid = startOffset + (i + 0.5) * sweep;
       canvas.save();
@@ -154,7 +155,7 @@ class _WheelPainter extends CustomPainter {
         textAlign: TextAlign.center,
         textDirection: TextDirection.ltr,
       )..layout(maxWidth: wheelR * 0.56);
-      final dist = wheelR * 0.62;
+      final dist = wheelR * labelDistFactor;
       tp.paint(canvas, Offset(dist - tp.width / 2, -tp.height / 2));
       canvas.restore();
     }
@@ -239,16 +240,19 @@ class UnlockedChapterEntry {
   final Color color;
 }
 
-/// 1. ÇARK: Günün Görev Çarkı (Ücretsiz).
+/// 1. ÇARK: 30 Görevli (1..30 Numaralı) Günün Görev Çarkı (Ücretsiz).
+/// Tamamlanan her görev ertesi gün çarktan çıkar; 30/30 tamamlanınca yeni ay başlar!
 class DailyQuestWheelDialog extends StatefulWidget {
   const DailyQuestWheelDialog({
     super.key,
     required this.unlockedChapters,
     required this.repository,
+    this.completedQuestIds = const <int>{},
   });
 
   final List<UnlockedChapterEntry> unlockedChapters;
   final DailyWheelRepository repository;
+  final Set<int> completedQuestIds;
 
   @override
   State<DailyQuestWheelDialog> createState() => _DailyQuestWheelDialogState();
@@ -257,9 +261,8 @@ class DailyQuestWheelDialog extends StatefulWidget {
 class _DailyQuestWheelDialogState extends State<DailyQuestWheelDialog>
     with SingleTickerProviderStateMixin {
   late final AnimationController _anim;
+  late final List<DailyWheelQuestTemplate> _availableQuests;
   late final List<WheelSlice> _slices;
-  late final List<DailyWheelQuestTemplate> _singleChapterQuests;
-  late final bool _singleChapterMode;
 
   final Random _rng = Random();
   double _targetRotation = 0.0;
@@ -268,13 +271,17 @@ class _DailyQuestWheelDialogState extends State<DailyQuestWheelDialog>
   UnlockedChapterEntry? _wonChapter;
   DailyWheelQuestTemplate? _wonQuest;
 
-  static const _singleColors = [
+  static const _wheelPalette = [
     Color(0xFFD97706),
     Color(0xFF0D9488),
     Color(0xFF0284C7),
     Color(0xFF16A34A),
     Color(0xFFE11D48),
     Color(0xFF7C3AED),
+    Color(0xFFEA580C),
+    Color(0xFF0891B2),
+    Color(0xFF65A30D),
+    Color(0xFFCA8A04),
   ];
 
   @override
@@ -282,28 +289,20 @@ class _DailyQuestWheelDialogState extends State<DailyQuestWheelDialog>
     super.initState();
     _anim = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 3400),
+      duration: const Duration(milliseconds: 3600),
     );
-    _singleChapterMode = widget.unlockedChapters.length <= 1;
-    if (_singleChapterMode) {
-      // Sadece Kıraathane açıksa 30 görevlik havuzdan 6 farklı görev dilimi göster!
-      final pool = List<DailyWheelQuestTemplate>.from(DailyWheelCatalog.quests)
-        ..shuffle(_rng);
-      _singleChapterQuests = pool.take(6).toList();
-      _slices = [
-        for (var i = 0; i < _singleChapterQuests.length; i++)
-          WheelSlice(
-            label: _singleChapterQuests[i].shortWheelLabel,
-            color: _singleColors[i % _singleColors.length],
-          ),
-      ];
-    } else {
-      _singleChapterQuests = const [];
-      _slices = [
-        for (final c in widget.unlockedChapters)
-          WheelSlice(label: c.wheelLabel, color: c.color),
-      ];
-    }
+    final rem = DailyWheelCatalog.quests
+        .where((q) => !widget.completedQuestIds.contains(q.id))
+        .toList();
+    _availableQuests = rem.isEmpty ? DailyWheelCatalog.quests : rem;
+    // Çarkta kalan tüm görevler 1..30 numaralı renkli dilimler halinde döner!
+    _slices = [
+      for (var i = 0; i < _availableQuests.length; i++)
+        WheelSlice(
+          label: '${_availableQuests[i].id + 1}',
+          color: _wheelPalette[i % _wheelPalette.length],
+        ),
+    ];
   }
 
   @override
@@ -316,7 +315,6 @@ class _DailyQuestWheelDialogState extends State<DailyQuestWheelDialog>
     if (_spinning || _spun) return;
     final winIndex = _rng.nextInt(_slices.length);
     final sweep = (2 * pi) / _slices.length;
-    // Dilim `winIndex` üstteki ibreye (-pi/2) denk gelecek hedef dönüş açısı.
     _targetRotation = 5 * 2 * pi - winIndex * sweep;
 
     setState(() => _spinning = true);
@@ -324,17 +322,13 @@ class _DailyQuestWheelDialogState extends State<DailyQuestWheelDialog>
     await _anim.forward();
     if (!mounted) return;
 
-    if (_singleChapterMode) {
-      _wonChapter = widget.unlockedChapters.first;
-      _wonQuest = _singleChapterQuests[winIndex];
-    } else {
-      _wonChapter = widget.unlockedChapters[winIndex];
-      // Sonsuz Mod dışındaki tüm görevler seçilen mekânda çalışır.
-      final nonEndless = DailyWheelCatalog.quests
-          .where((q) => q.kind != DailyWheelQuestKind.endlessScore)
-          .toList();
-      _wonQuest = nonEndless[_rng.nextInt(nonEndless.length)];
-    }
+    final quest = _availableQuests[winIndex];
+    final chapter = quest.kind == DailyWheelQuestKind.endlessScore
+        ? widget.unlockedChapters.first
+        : widget.unlockedChapters[_rng.nextInt(widget.unlockedChapters.length)];
+
+    _wonQuest = quest;
+    _wonChapter = chapter;
 
     setState(() {
       _spinning = false;
@@ -396,11 +390,9 @@ class _DailyQuestWheelDialogState extends State<DailyQuestWheelDialog>
             ),
             const SizedBox(height: 4),
             Text(
-              _singleChapterMode
-                  ? 'Kıraathane\'nin herhangi bir kısmında yapacağın görev gelsin'
-                  : 'Açık mekânlarından biri ve bugünün görevi rastgele gelir',
+              'Kalan Görev: ${_availableQuests.length} / 30 · Bitirdiğin görev ertesi gün çarktan çıkar!',
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12.5, color: Color(0xFFFDE68A)),
+              style: const TextStyle(fontSize: 12.2, color: Color(0xFFFDE68A)),
             ),
             const SizedBox(height: 12),
             AnimatedBuilder(
@@ -471,7 +463,7 @@ class _DailyQuestWheelDialogState extends State<DailyQuestWheelDialog>
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
-                        'MEKÂN: ${_wonChapter!.name.toUpperCase()}',
+                        'GÖREV #${_wonQuest!.id + 1} · ${_wonChapter!.name.toUpperCase()}',
                         style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w900,

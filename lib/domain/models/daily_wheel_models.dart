@@ -126,6 +126,7 @@ class DailyWheelState {
     required this.questId,
     required this.progress,
     required this.streakDays,
+    this.completedQuestIds = const <int>{},
     this.claimedGift,
     this.activePerk,
   });
@@ -137,6 +138,9 @@ class DailyWheelState {
   final int questId;
   final int progress;
   final int streakDays;
+
+  /// Bu 30 günlük döngüde tamamlanıp çarktan çıkarılan görev kimlikleri (`0..29`).
+  final Set<int> completedQuestIds;
   final DailyWheelGiftType? claimedGift;
   final ActiveWheelPerk? activePerk;
 
@@ -144,6 +148,14 @@ class DailyWheelState {
   bool get isCompleted => progress >= quest.target;
   double get ratio =>
       quest.target > 0 ? (progress / quest.target).clamp(0.0, 1.0) : 1.0;
+
+  /// Çarkta hâlâ dönmeye devam eden tamamlanmamış görevler.
+  List<DailyWheelQuestTemplate> get remainingQuests {
+    final rem = DailyWheelCatalog.quests
+        .where((q) => !completedQuestIds.contains(q.id))
+        .toList();
+    return rem.isEmpty ? DailyWheelCatalog.quests : rem;
+  }
 }
 
 /// 30 kolay-orta görev ve 10 gerçek oynanış hediyesi kataloğu.

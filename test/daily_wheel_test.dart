@@ -96,6 +96,10 @@ void main() {
 
     final awaiting = await repo.loadState(now: day);
     expect(awaiting.phase, DailyWheelPhase.completedAwaitingGift);
+    // Completed quest #2 is removed from the 30-day wheel pool!
+    expect(awaiting.completedQuestIds, contains(2));
+    expect(awaiting.remainingQuests.length, 29);
+    expect(awaiting.remainingQuests.any((q) => q.id == 2), isFalse);
 
     // Claiming Golden Shift activates 5 starting lives + magnet + calm shift
     final claimed = await repo.claimGiftReward(

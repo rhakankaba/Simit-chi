@@ -62,6 +62,7 @@ class DailyWheelRepository {
   static const _keyLastClaimDate = 'dw_last_claim_date';
   static const _keyPerkType = 'dw_perk_type';
   static const _keyPerkRemaining = 'dw_perk_remaining';
+  static const _keyCompletedQuestIds = 'dw_completed_quest_ids';
 
   Future<SharedPreferences> _ensurePrefs() async {
     return _prefs ??= await SharedPreferences.getInstance();
@@ -78,6 +79,7 @@ class DailyWheelRepository {
     final today = dateKeyFor(now ?? DateTime.now());
     final savedDate = prefs.getString(_keyDate);
     final streak = prefs.getInt(_keyStreakDays) ?? 0;
+    final completedIds = _readCompletedQuestIds(prefs);
     final perk = _readPerk(prefs);
     ActiveWheelPerkManager.instance.syncFromStorage(perk);
 
@@ -90,6 +92,7 @@ class DailyWheelRepository {
         questId: 0,
         progress: 0,
         streakDays: streak,
+        completedQuestIds: completedIds,
         claimedGift: null,
         activePerk: perk,
       );
@@ -115,6 +118,7 @@ class DailyWheelRepository {
       questId: prefs.getInt(_keyQuestId) ?? 0,
       progress: prefs.getInt(_keyProgress) ?? 0,
       streakDays: streak,
+      completedQuestIds: completedIds,
       claimedGift: claimedGift,
       activePerk: perk,
     );
@@ -197,6 +201,16 @@ class DailyWheelRepository {
     await prefs.setInt(_keyProgress, clamped);
     if (clamped >= quest.target) {
       await prefs.setInt(_keyPhase, DailyWheelPhase.completedAwaitingGift.index);
+      // Tamamlanan görevi 30 günlük çark havuzundan çıkar (30/30 olunca yeni ay başlar!).
+      final updatedCompleted = {...state.completedQuestIds, quest.id};
+      if (updatedCompleted.length >= DailyWheelCatalog.quests.length) {
+        await prefs.remove(_keyCompletedQuestIds);
+      } else {
+        await prefs.setStringList(
+          _keyCompletedQuestIds,
+          updatedCompleted.map((e) => e.toString()).toList(),
+        );
+      }
       return true;
     }
     return false;
@@ -255,6 +269,12 @@ class DailyWheelRepository {
         ActiveWheelPerk(type: perk.type, remainingLevels: nextRem),
       );
     }
+  }
+
+  Set<int> _readCompletedQuestIds(SharedPreferences prefs) {
+    final raw = prefs.getStringList(_keyCompletedQuestIds);
+    if (raw == null || raw.isEmpty) return const <int>{};
+    return raw.map(int.tryParse).whereType<int>().toSet();
   }
 
   ActiveWheelPerk? _readPerk(SharedPreferences prefs) {

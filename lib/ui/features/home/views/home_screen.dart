@@ -342,6 +342,7 @@ class _HomeScreenState extends State<HomeScreen> {
       builder: (_) => DailyQuestWheelDialog(
         unlockedChapters: _unlockedChaptersForWheel(),
         repository: _dailyWheelRepository,
+        completedQuestIds: _dailyWheelState?.completedQuestIds ?? const <int>{},
       ),
     );
     if (mounted && result != null) {
