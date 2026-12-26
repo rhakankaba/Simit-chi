@@ -228,6 +228,7 @@ class VictoryReviewHook extends StatefulWidget {
 
 class _VictoryReviewHookState extends State<VictoryReviewHook> {
   bool _giftWheelReady = false;
+  bool _grandRewardUnlocked = false;
   final DailyWheelRepository _wheelRepo = DailyWheelRepository();
 
   @override
@@ -260,8 +261,16 @@ class _VictoryReviewHookState extends State<VictoryReviewHook> {
       lostAnyLife: widget.lostAnyLife,
     );
     final st = await _wheelRepo.loadState();
-    if (mounted && st.phase == DailyWheelPhase.completedAwaitingGift) {
-      setState(() => _giftWheelReady = true);
+    if (!mounted) return;
+    final showGrand = st.grandRewardJustUnlocked;
+    if (showGrand) {
+      unawaited(_wheelRepo.consumeGrandRewardBanner());
+    }
+    if (st.phase == DailyWheelPhase.completedAwaitingGift || showGrand) {
+      setState(() {
+        _giftWheelReady = st.phase == DailyWheelPhase.completedAwaitingGift;
+        _grandRewardUnlocked = showGrand;
+      });
     }
   }
 
@@ -285,49 +294,97 @@ class _VictoryReviewHookState extends State<VictoryReviewHook> {
 
   @override
   Widget build(BuildContext context) {
-    if (!_giftWheelReady) return const SizedBox.shrink();
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: const Color(0xE608402E),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFF4ADE80), width: 1.8),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Text(
-            'GÜNÜN GÖREVİ TAMAMLANDI!',
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w900,
-              color: Color(0xFF86EFAC),
-            ),
-          ),
-          const SizedBox(height: 6),
-          SizedBox(
+    if (!_giftWheelReady && !_grandRewardUnlocked) {
+      return const SizedBox.shrink();
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (_grandRewardUnlocked)
+          Container(
             width: double.infinity,
-            child: ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF22C55E),
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xF078350F), Color(0xF0B45309)],
+              ),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFFDE047), width: 2.0),
+            ),
+            child: const Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  '🏆 30/30 BÜYÜK ÖDÜL KAZANDIN!',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFFFEF08A),
+                  ),
                 ),
-              ),
-              onPressed: _openGiftWheel,
-              icon: const Icon(Icons.card_giftcard_rounded, size: 18),
-              label: const Text(
-                'Hediye Çarkını Çevir!',
-                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5),
-              ),
+                SizedBox(height: 4),
+                Text(
+                  'Kalıcı "30 Gün Efsanesi" Altın Rozeti + 3 Gün Geçiş Reklamsız VIP + 5 Bölüm Altın Vardiya hesabına tanımlandı!',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 11.2,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFFFFFBEB),
+                  ),
+                ),
+              ],
             ),
           ),
-        ],
-      ),
+        if (_giftWheelReady)
+          Container(
+            width: double.infinity,
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: const Color(0xE608402E),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFF4ADE80), width: 1.8),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'GÜNÜN GÖREVİ TAMAMLANDI!',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFF86EFAC),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF22C55E),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onPressed: _openGiftWheel,
+                    icon: const Icon(Icons.card_giftcard_rounded, size: 18),
+                    label: const Text(
+                      'Hediye Çarkını Çevir!',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 13.5,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }

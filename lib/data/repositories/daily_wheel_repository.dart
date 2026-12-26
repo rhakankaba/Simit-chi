@@ -13,11 +13,22 @@ class ActiveWheelPerkManager {
 
   ActiveWheelPerk? _current;
   bool _shieldAvailableInRun = false;
+  int _vipAdFreeUntilMs = 0;
 
   ActiveWheelPerk? get current => _current;
 
-  void syncFromStorage(ActiveWheelPerk? perk) {
+  /// 30/30 Büyük Ödülü: 3 gün boyunca geçiş (interstitial) reklamları kapalı!
+  bool get isVipAdFree =>
+      _vipAdFreeUntilMs > DateTime.now().millisecondsSinceEpoch;
+
+  bool isVipAdFreeAt(DateTime now) =>
+      _vipAdFreeUntilMs > now.millisecondsSinceEpoch;
+
+  void syncFromStorage(ActiveWheelPerk? perk, {int? vipAdFreeUntilMs}) {
     _current = (perk != null && perk.isActive) ? perk : null;
+    if (vipAdFreeUntilMs != null) {
+      _vipAdFreeUntilMs = vipAdFreeUntilMs;
+    }
   }
 
   double get hitRadiusMultiplier => _current?.hitRadiusMultiplier ?? 1.0;
@@ -42,6 +53,7 @@ class ActiveWheelPerkManager {
   void resetForTest() {
     _current = null;
     _shieldAvailableInRun = false;
+    _vipAdFreeUntilMs = 0;
   }
 }
 
@@ -63,6 +75,12 @@ class DailyWheelRepository {
   static const _keyPerkType = 'dw_perk_type';
   static const _keyPerkRemaining = 'dw_perk_remaining';
   static const _keyCompletedQuestIds = 'dw_completed_quest_ids';
+  static const _keyLegendBadge = 'dw_legend_badge';
+  static const _keyVipAdFreeUntilMs = 'dw_vip_ad_free_until_ms';
+  static const _keyGrandRewardPending = 'dw_grand_reward_pending';
+
+  static const Duration grandRewardVipDuration = Duration(days: 3);
+  static const int grandRewardGoldenShiftLevels = 5;
 
   Future<SharedPreferences> _ensurePrefs() async {
     return _prefs ??= await SharedPreferences.getInstance();
@@ -81,7 +99,13 @@ class DailyWheelRepository {
     final streak = prefs.getInt(_keyStreakDays) ?? 0;
     final completedIds = _readCompletedQuestIds(prefs);
     final perk = _readPerk(prefs);
-    ActiveWheelPerkManager.instance.syncFromStorage(perk);
+    final hasLegendBadge = prefs.getBool(_keyLegendBadge) ?? false;
+    final vipAdFreeUntilMs = prefs.getInt(_keyVipAdFreeUntilMs) ?? 0;
+    final grandPending = prefs.getBool(_keyGrandRewardPending) ?? false;
+    ActiveWheelPerkManager.instance.syncFromStorage(
+      perk,
+      vipAdFreeUntilMs: vipAdFreeUntilMs,
+    );
 
     if (savedDate != today) {
       return DailyWheelState(
@@ -95,6 +119,9 @@ class DailyWheelRepository {
         completedQuestIds: completedIds,
         claimedGift: null,
         activePerk: perk,
+        hasLegendBadge: hasLegendBadge,
+        vipAdFreeUntilMs: vipAdFreeUntilMs,
+        grandRewardJustUnlocked: grandPending,
       );
     }
 
@@ -121,6 +148,9 @@ class DailyWheelRepository {
       completedQuestIds: completedIds,
       claimedGift: claimedGift,
       activePerk: perk,
+      hasLegendBadge: hasLegendBadge,
+      vipAdFreeUntilMs: vipAdFreeUntilMs,
+      grandRewardJustUnlocked: grandPending,
     );
   }
 
@@ -201,10 +231,27 @@ class DailyWheelRepository {
     await prefs.setInt(_keyProgress, clamped);
     if (clamped >= quest.target) {
       await prefs.setInt(_keyPhase, DailyWheelPhase.completedAwaitingGift.index);
-      // Tamamlanan görevi 30 günlük çark havuzundan çıkar (30/30 olunca yeni ay başlar!).
+      // Tamamlanan görevi 30 günlük çark havuzundan çıkar.
+      // 30/30 tamamlanınca BÜYÜK ÖDÜL verilir ve yeni 30 günlük seri başlar!
       final updatedCompleted = {...state.completedQuestIds, quest.id};
       if (updatedCompleted.length >= DailyWheelCatalog.quests.length) {
+        final currentNow = now ?? DateTime.now();
+        final vipUntil = currentNow
+            .add(grandRewardVipDuration)
+            .millisecondsSinceEpoch;
         await prefs.remove(_keyCompletedQuestIds);
+        await prefs.setBool(_keyLegendBadge, true);
+        await prefs.setInt(_keyVipAdFreeUntilMs, vipUntil);
+        await prefs.setInt(_keyPerkType, DailyWheelGiftType.goldenShift.index);
+        await prefs.setInt(_keyPerkRemaining, grandRewardGoldenShiftLevels);
+        await prefs.setBool(_keyGrandRewardPending, true);
+        ActiveWheelPerkManager.instance.syncFromStorage(
+          const ActiveWheelPerk(
+            type: DailyWheelGiftType.goldenShift,
+            remainingLevels: grandRewardGoldenShiftLevels,
+          ),
+          vipAdFreeUntilMs: vipUntil,
+        );
       } else {
         await prefs.setStringList(
           _keyCompletedQuestIds,
@@ -244,13 +291,40 @@ class DailyWheelRepository {
         ? DailyWheelGiftType.superLives5
         : giftType;
     final def = DailyWheelCatalog.giftByType(effectiveType);
-    await prefs.setInt(_keyPerkType, effectiveType.index);
-    await prefs.setInt(_keyPerkRemaining, def.durationLevels);
 
-    ActiveWheelPerkManager.instance.syncFromStorage(
-      ActiveWheelPerk(type: effectiveType, remainingLevels: def.durationLevels),
-    );
+    // 30/30 Büyük Ödülü'nden gelen 5 bölümlük Altın Vardiya aktifken Hediye Çarkı
+    // çevrilirse Altın Vardiya'yı ezmek yerine +1 ekstra bölüm ekle!
+    final existingPerk = _readPerk(prefs);
+    final ActiveWheelPerk nextPerk;
+    if (existingPerk != null &&
+        existingPerk.isActive &&
+        existingPerk.type == DailyWheelGiftType.goldenShift &&
+        existingPerk.remainingLevels >= 3) {
+      final bonus = effectiveType == DailyWheelGiftType.goldenShift
+          ? def.durationLevels
+          : 1;
+      nextPerk = ActiveWheelPerk(
+        type: DailyWheelGiftType.goldenShift,
+        remainingLevels: existingPerk.remainingLevels + bonus,
+      );
+    } else {
+      nextPerk = ActiveWheelPerk(
+        type: effectiveType,
+        remainingLevels: def.durationLevels,
+      );
+    }
+
+    await prefs.setInt(_keyPerkType, nextPerk.type.index);
+    await prefs.setInt(_keyPerkRemaining, nextPerk.remainingLevels);
+
+    ActiveWheelPerkManager.instance.syncFromStorage(nextPerk);
     return loadState(now: now);
+  }
+
+  /// 30/30 Büyük Ödül kutlama bandı gösterildikten sonra tek seferlik işareti temizler.
+  Future<void> consumeGrandRewardBanner() async {
+    final prefs = await _ensurePrefs();
+    await prefs.setBool(_keyGrandRewardPending, false);
   }
 
   /// Bir bölüm tamamlandığında aktif güçlendirmenin kalan bölüm hakkını 1 azaltır.

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:simit_chi/data/repositories/daily_wheel_repository.dart';
+import 'package:simit_chi/data/services/interstitial_ad_service.dart';
 import 'package:simit_chi/data/services/rewarded_ad_service.dart';
 import 'package:simit_chi/domain/mechanics/throw_mechanics.dart';
 import 'package:simit_chi/domain/models/daily_wheel_models.dart';
@@ -165,4 +166,73 @@ void main() {
     expect((await repo.loadState()).phase, DailyWheelPhase.claimed);
     expect(find.text('Harika, Devam Et!'), findsOneWidget);
   });
+
+  test(
+    'Completing 30/30 quests unlocks Legend Badge + 3-day VIP + 5x Golden Shift',
+    () async {
+      // Pre-seed 29 completed quests (0..28) so completing #29 finishes 30/30!
+      SharedPreferences.setMockInitialValues({
+        'dw_completed_quest_ids': [for (var i = 0; i < 29; i++) '$i'],
+      });
+      final repo = DailyWheelRepository();
+      final now = DateTime.now();
+
+      final before = await repo.loadState(now: now);
+      expect(before.remainingQuests.length, 1);
+      expect(before.remainingQuests.single.id, 29);
+      expect(before.hasLegendBadge, isFalse);
+      expect(before.isVipAdFreeAt(now), isFalse);
+
+      // Start quest #29 (Sonsuz Mod 500 puan) and complete it!
+      await repo.startDailyQuest(
+        chapterSlug: 'kiraathane',
+        chapterName: 'Kıraathane',
+        questId: 29,
+        now: now,
+      );
+      final done = await repo.recordGameplayResult(
+        chapterSlug: 'kiraathane',
+        servedSimits: 10,
+        earnedStars: 0,
+        bestCombo: 4,
+        score: 600,
+        won: false,
+        lostAnyLife: true,
+        isEndless: true,
+        now: now,
+      );
+      expect(done, isTrue);
+
+      final after = await repo.loadState(now: now);
+      expect(after.hasLegendBadge, isTrue);
+      expect(after.isVipAdFreeAt(now), isTrue);
+      expect(after.vipRemainingHoursAt(now), greaterThanOrEqualTo(71));
+      expect(after.grandRewardJustUnlocked, isTrue);
+      expect(after.activePerk?.type, DailyWheelGiftType.goldenShift);
+      expect(after.activePerk?.remainingLevels, 5);
+      expect(SharedThrowMechanics.startingLives, 5);
+      // Pool resets to all 30 quests for the next 30-day cycle!
+      expect(after.completedQuestIds, isEmpty);
+      expect(after.remainingQuests.length, 30);
+
+      // InterstitialAdGate skips counting/showing while 3-day VIP is active!
+      final gate = InterstitialAdGate.forTest(now: () => now);
+      await gate.onLevelCompleted();
+      expect(gate.winsSinceAd, 0);
+
+      // Claiming the day-30 Gift Wheel adds +1 to Golden Shift instead of downgrading it!
+      final claimed = await repo.claimGiftReward(
+        giftType: DailyWheelGiftType.extraLife1,
+        now: now,
+      );
+      expect(claimed.activePerk?.type, DailyWheelGiftType.goldenShift);
+      expect(claimed.activePerk?.remainingLevels, 6);
+
+      // Consuming banner clears the one-shot flag while keeping Legend Badge
+      await repo.consumeGrandRewardBanner();
+      final cleared = await repo.loadState(now: now);
+      expect(cleared.grandRewardJustUnlocked, isFalse);
+      expect(cleared.hasLegendBadge, isTrue);
+    },
+  );
 }

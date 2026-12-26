@@ -394,6 +394,24 @@ class _DailyQuestWheelDialogState extends State<DailyQuestWheelDialog>
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 12.2, color: Color(0xFFFDE68A)),
             ),
+            const SizedBox(height: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: const Color(0x33F59E0B),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0x99FBBF24)),
+              ),
+              child: const Text(
+                '🏆 30/30 Büyük Ödül: Efsane Rozeti + 3 Gün VIP + 5B Altın Vardiya',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 10.8,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFFFEF08A),
+                ),
+              ),
+            ),
             const SizedBox(height: 12),
             AnimatedBuilder(
               animation: _anim,
@@ -840,12 +858,92 @@ class DailyWheelHomeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return switch (state.phase) {
+    final card = switch (state.phase) {
       DailyWheelPhase.notSpun => _buildNotSpunCard(),
       DailyWheelPhase.active => _buildActiveCard(),
       DailyWheelPhase.completedAwaitingGift => _buildGiftReadyCard(),
       DailyWheelPhase.claimed => _buildClaimedCard(),
     };
+    if (!state.hasLegendBadge && !state.isVipAdFree) {
+      return card;
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _buildLegendVipBadges(),
+        const SizedBox(height: 6),
+        card,
+      ],
+    );
+  }
+
+  Widget _buildLegendVipBadges() {
+    final vipHours = state.vipRemainingHoursAt();
+    return Wrap(
+      spacing: 6,
+      runSpacing: 4,
+      children: [
+        if (state.hasLegendBadge)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFFD97706), Color(0xFFFACC15)],
+              ),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: const Color(0xFFFEF9C3), width: 1.2),
+            ),
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.workspace_premium_rounded,
+                  size: 13,
+                  color: Color(0xFF241004),
+                ),
+                SizedBox(width: 4),
+                Text(
+                  '30 Gün Efsanesi',
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFF241004),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        if (state.isVipAdFree && vipHours > 0)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+            decoration: BoxDecoration(
+              color: const Color(0xFF0F766E),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: const Color(0xFF5EEAD4), width: 1.2),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.bolt_rounded,
+                  size: 13,
+                  color: Color(0xFFFEF08A),
+                ),
+                const SizedBox(width: 3),
+                Text(
+                  'VIP Reklamsız ($vipHours sa)',
+                  style: const TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w900,
+                    color: Colors.white,
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
   }
 
   Widget _buildNotSpunCard() {

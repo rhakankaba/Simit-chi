@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import '../../core/app_config.dart';
+import '../repositories/daily_wheel_repository.dart';
 import 'ad_consent_service.dart';
 import 'rewarded_ad_service.dart';
 
@@ -105,6 +106,8 @@ class InterstitialAdGate {
   /// Gerekirse reklamı gösterir ve kapanana kadar bekler; aksi halde hemen döner.
   Future<void> onLevelCompleted() async {
     if (_showing) return;
+    // 30/30 Büyük Ödülü: 3 gün boyunca geçiş reklamları kapalı (VIP).
+    if (ActiveWheelPerkManager.instance.isVipAdFree) return;
     _winsSinceAd++;
     if (!isDue) return;
     final ad = _ad;

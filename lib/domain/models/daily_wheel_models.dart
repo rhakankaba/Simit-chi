@@ -129,6 +129,9 @@ class DailyWheelState {
     this.completedQuestIds = const <int>{},
     this.claimedGift,
     this.activePerk,
+    this.hasLegendBadge = false,
+    this.vipAdFreeUntilMs = 0,
+    this.grandRewardJustUnlocked = false,
   });
 
   final String dateKey;
@@ -144,10 +147,31 @@ class DailyWheelState {
   final DailyWheelGiftType? claimedGift;
   final ActiveWheelPerk? activePerk;
 
+  /// 30/30 serisini en az bir kez tamamlayanların kalıcı altın rozeti.
+  final bool hasLegendBadge;
+
+  /// 30/30 Büyük Ödülü: 3 gün geçiş reklamsız VIP bitiş zamanı (epoch ms).
+  final int vipAdFreeUntilMs;
+
+  /// 30/30 Büyük Ödülü az önce açıldıysa kutlama kutusunu tetikler.
+  final bool grandRewardJustUnlocked;
+
   DailyWheelQuestTemplate get quest => DailyWheelCatalog.questById(questId);
   bool get isCompleted => progress >= quest.target;
   double get ratio =>
       quest.target > 0 ? (progress / quest.target).clamp(0.0, 1.0) : 1.0;
+
+  bool isVipAdFreeAt([DateTime? now]) =>
+      vipAdFreeUntilMs > (now ?? DateTime.now()).millisecondsSinceEpoch;
+
+  bool get isVipAdFree => isVipAdFreeAt();
+
+  int vipRemainingHoursAt([DateTime? now]) {
+    final diffMs =
+        vipAdFreeUntilMs - (now ?? DateTime.now()).millisecondsSinceEpoch;
+    if (diffMs <= 0) return 0;
+    return (diffMs / const Duration(hours: 1).inMilliseconds).ceil();
+  }
 
   /// Çarkta hâlâ dönmeye devam eden tamamlanmamış görevler.
   List<DailyWheelQuestTemplate> get remainingQuests {
