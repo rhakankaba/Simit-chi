@@ -577,6 +577,11 @@ class _AskerUgurlamaGameScreenState extends State<AskerUgurlamaGameScreen>
                 VictoryReviewHook(
                   levelNumber: widget.level.levelNumber,
                   earnedStars: _vm.earnedStars,
+                  chapterSlug: 'asker_ugurlama',
+                  servedSimits: _vm.servedCount,
+                  bestCombo: _vm.bestCombo,
+                  score: _vm.score,
+                  lostAnyLife: _vm.lives < 3,
                 ),
                 if (widget.level.levelNumber <
                     AskerUgurlamaLevelCatalog.levels.length) ...[

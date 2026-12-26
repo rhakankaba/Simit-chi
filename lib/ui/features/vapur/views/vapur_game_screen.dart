@@ -753,9 +753,14 @@ class _VapurGameScreenState extends State<VapurGameScreen>
             ),
             const SizedBox(height: 16),
             VictoryReviewHook(
-              levelNumber: _vm.level.levelNumber,
-              earnedStars: _vm.earnedStars,
-            ),
+                  levelNumber: _vm.level.levelNumber,
+                  earnedStars: _vm.earnedStars,
+                  chapterSlug: 'vapur',
+                  servedSimits: _vm.servedCount,
+                  bestCombo: _vm.bestCombo,
+                  score: _vm.score,
+                  lostAnyLife: _vm.lives < 3,
+                ),
             if (hasNext)
               SizedBox(
                 width: double.infinity,

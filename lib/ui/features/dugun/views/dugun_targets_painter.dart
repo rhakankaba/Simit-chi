@@ -479,9 +479,10 @@ extension DugunTargetsPainter on DugunPainter {
       final tp = TextPainter(
         text: TextSpan(
           text: target.speech,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 9.2,
             fontWeight: FontWeight.w800,
+            fontFamily: ObstacleAlertBannerPainter.fontFamilyOverride,
             color: Colors.white,
           ),
         ),

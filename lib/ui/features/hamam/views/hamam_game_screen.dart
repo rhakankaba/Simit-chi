@@ -671,6 +671,11 @@ class _HamamGameScreenState extends State<HamamGameScreen>
                 VictoryReviewHook(
                   levelNumber: widget.level.levelNumber,
                   earnedStars: _vm.earnedStars,
+                  chapterSlug: 'hamam',
+                  servedSimits: _vm.servedCount,
+                  bestCombo: _vm.bestCombo,
+                  score: _vm.score,
+                  lostAnyLife: _vm.lives < 3,
                 ),
                 if (widget.level.levelNumber <
                     HamamLevelCatalog.levels.length) ...[

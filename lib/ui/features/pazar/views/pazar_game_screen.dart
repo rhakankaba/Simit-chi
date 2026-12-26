@@ -660,6 +660,11 @@ class _PazarGameScreenState extends State<PazarGameScreen>
                 VictoryReviewHook(
                   levelNumber: widget.level.levelNumber,
                   earnedStars: _vm.earnedStars,
+                  chapterSlug: 'pazar',
+                  servedSimits: _vm.servedCount,
+                  bestCombo: _vm.bestCombo,
+                  score: _vm.score,
+                  lostAnyLife: _vm.lives < 3,
                 ),
                 if (widget.level.levelNumber <
                     PazarLevelCatalog.levels.length) ...[

@@ -1,6 +1,8 @@
 import 'dart:math';
 import 'dart:ui';
 
+import '../../data/repositories/daily_wheel_repository.dart';
+
 /// Hem Kıraathane hem Kadıköy–Beşiktaş vapurunda simitçi çocuğun atış durumuna
 /// göre kullanılan ortak görsel pozları.
 enum SimitciPose { idle, charge, throwPose, happy, sad }
@@ -23,11 +25,20 @@ class SharedThrowMechanics {
   static const double throwCooldownSeconds = 0.28;
   static const double cancelDragBelowPlayerOffset = 14.0;
 
-  /// Tüm bölümlerde hedef isabet toleransı (+%18 daha rahat isabet).
-  static const double globalHitRadiusMultiplier = 1.18;
+  /// Aktif günlük çark güçlendirmesine göre başlangıç canı (3..5).
+  static int get startingLives =>
+      (maxLives + ActiveWheelPerkManager.instance.bonusStartingLives).clamp(
+        maxLives,
+        maxLivesWithBonus,
+      );
 
-  /// Tüm bölümlerde genel tempo/sabır gevşetmesi (%14 daha sakin akış).
-  static const double globalTempoEase = 0.86;
+  /// Tüm bölümlerde hedef isabet toleransı (+%18; Mıknatıslı Simit ile +%47).
+  static double get globalHitRadiusMultiplier =>
+      1.18 * ActiveWheelPerkManager.instance.hitRadiusMultiplier;
+
+  /// Tüm bölümlerde genel tempo/sabır gevşetmesi (%14; Sakin Vardiya ile daha sakin).
+  static double get globalTempoEase =>
+      0.86 * ActiveWheelPerkManager.instance.tempoEaseMultiplier;
 
   /// Şarj oranına (`0..1`) göre fırlatma mesafesi (px).
   static double throwDistanceForCharge(double charge) =>
@@ -185,7 +196,7 @@ class SimitTrayController {
       _cooldownRemaining = max(0.0, _cooldownRemaining - dt);
     }
     if (_count < maxSimits) {
-      _refillTimer += dt;
+      _refillTimer += dt * ActiveWheelPerkManager.instance.trayRefillSpeedMultiplier;
       while (_refillTimer >= refillInterval && _count < maxSimits) {
         _refillTimer -= refillInterval;
         _count++;

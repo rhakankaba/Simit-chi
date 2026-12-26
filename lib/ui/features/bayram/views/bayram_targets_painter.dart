@@ -429,9 +429,10 @@ extension BayramTargetsPainter on BayramPainter {
       final tp = TextPainter(
         text: TextSpan(
           text: t.speech,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 9.2,
             fontWeight: FontWeight.w800,
+            fontFamily: ObstacleAlertBannerPainter.fontFamilyOverride,
             color: Colors.white,
           ),
         ),

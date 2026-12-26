@@ -1,0 +1,164 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:simit_chi/data/repositories/daily_wheel_repository.dart';
+import 'package:simit_chi/data/services/rewarded_ad_service.dart';
+import 'package:simit_chi/domain/mechanics/throw_mechanics.dart';
+import 'package:simit_chi/domain/models/daily_wheel_models.dart';
+import 'package:simit_chi/ui/core/daily_wheel_dialog.dart';
+
+class _FakeRewardedAdController implements RewardedAdController {
+  _FakeRewardedAdController({required this.shouldEarn});
+  final bool shouldEarn;
+  int showCalls = 0;
+
+  @override
+  bool get isSupported => true;
+
+  @override
+  Future<void> preload() async {}
+
+  @override
+  Future<bool> showRewardedExtraLifeAd() async {
+    showCalls++;
+    return shouldEarn;
+  }
+
+  @override
+  void dispose() {}
+}
+
+void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    ActiveWheelPerkManager.instance.resetForTest();
+  });
+
+  tearDown(() {
+    ActiveWheelPerkManager.instance.resetForTest();
+  });
+
+  test('DailyWheelCatalog has 30 unique quests and 10 unique gifts', () {
+    expect(DailyWheelCatalog.quests.length, 30);
+    expect(DailyWheelCatalog.quests.map((q) => q.id).toSet().length, 30);
+    for (final q in DailyWheelCatalog.quests) {
+      expect(q.target, greaterThan(0));
+      expect(q.title, isNotEmpty);
+    }
+
+    expect(DailyWheelCatalog.gifts.length, 10);
+    expect(DailyWheelCatalog.gifts.map((g) => g.type).toSet().length, 10);
+  });
+
+  test('DailyWheelRepository full quest -> gift -> perk lifecycle', () async {
+    final repo = DailyWheelRepository();
+    final day = DateTime(2026, 12, 26, 10, 0);
+
+    final initial = await repo.loadState(now: day);
+    expect(initial.phase, DailyWheelPhase.notSpun);
+    expect(SharedThrowMechanics.startingLives, 3);
+
+    // Start quest #2: "Bugün 20 sıcak simit servis et" in Türk Hamamı
+    final active = await repo.startDailyQuest(
+      chapterSlug: 'hamam',
+      chapterName: 'Türk Hamamı',
+      questId: 2,
+      now: day,
+    );
+    expect(active.phase, DailyWheelPhase.active);
+    expect(active.progress, 0);
+
+    // Playing a different chapter (vapur) does NOT advance a hamam quest
+    final wrongChapterDone = await repo.recordGameplayResult(
+      chapterSlug: 'vapur',
+      servedSimits: 25,
+      earnedStars: 3,
+      bestCombo: 5,
+      score: 1200,
+      won: true,
+      lostAnyLife: false,
+      now: day,
+    );
+    expect(wrongChapterDone, isFalse);
+
+    // Playing hamam advances progress and completes at 20
+    final completed = await repo.recordGameplayResult(
+      chapterSlug: 'hamam',
+      servedSimits: 20,
+      earnedStars: 3,
+      bestCombo: 5,
+      score: 1200,
+      won: true,
+      lostAnyLife: false,
+      now: day,
+    );
+    expect(completed, isTrue);
+
+    final awaiting = await repo.loadState(now: day);
+    expect(awaiting.phase, DailyWheelPhase.completedAwaitingGift);
+
+    // Claiming Golden Shift activates 5 starting lives + magnet + calm shift
+    final claimed = await repo.claimGiftReward(
+      giftType: DailyWheelGiftType.goldenShift,
+      now: day,
+    );
+    expect(claimed.phase, DailyWheelPhase.claimed);
+    expect(claimed.streakDays, 1);
+    expect(SharedThrowMechanics.startingLives, 5);
+    expect(SharedThrowMechanics.globalHitRadiusMultiplier, greaterThan(1.4));
+    expect(SharedThrowMechanics.globalTempoEase, lessThan(0.7));
+
+    // Consuming 1 level clears the 1-level Golden Shift cleanly
+    await repo.consumeOnePerkLevel();
+    expect(SharedThrowMechanics.startingLives, 3);
+  });
+
+  testWidgets('DailyGiftWheelDialog requires rewarded ad completion to spin', (
+    tester,
+  ) async {
+    final repo = DailyWheelRepository();
+    await repo.startDailyQuest(
+      chapterSlug: 'kiraathane',
+      chapterName: 'Kıraathane',
+      questId: 0,
+    );
+    await repo.recordGameplayResult(
+      chapterSlug: 'kiraathane',
+      servedSimits: 15,
+      earnedStars: 3,
+      bestCombo: 5,
+      score: 1000,
+      won: true,
+      lostAnyLife: false,
+    );
+
+    // 1) Ad NOT earned -> must NOT claim reward
+    final deniedAd = _FakeRewardedAdController(shouldEarn: false);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: DailyGiftWheelDialog(repository: repo, adController: deniedAd),
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(const Key('watch_ad_spin_gift_wheel_button')));
+    await tester.pumpAndSettle();
+    expect(deniedAd.showCalls, 1);
+    expect((await repo.loadState()).phase, DailyWheelPhase.completedAwaitingGift);
+
+    // 2) Ad earned -> spins wheel and claims reward!
+    final earnedAd = _FakeRewardedAdController(shouldEarn: true);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: DailyGiftWheelDialog(repository: repo, adController: earnedAd),
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(const Key('watch_ad_spin_gift_wheel_button')));
+    await tester.pumpAndSettle();
+    expect(earnedAd.showCalls, 1);
+    expect((await repo.loadState()).phase, DailyWheelPhase.claimed);
+    expect(find.text('Harika, Devam Et!'), findsOneWidget);
+  });
+}

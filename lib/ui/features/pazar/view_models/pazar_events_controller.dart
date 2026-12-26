@@ -638,7 +638,7 @@ extension PazarEventsController on PazarViewModel {
 
   void _resetInternal({required bool startPlaying}) {
     _score = 0;
-    _lives = SharedThrowMechanics.maxLives;
+    _lives = SharedThrowMechanics.startingLives;
     _combo = 0;
     _bestCombo = 0;
     _comboLifeBonusGranted = false;

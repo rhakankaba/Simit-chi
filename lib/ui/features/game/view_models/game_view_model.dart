@@ -270,7 +270,7 @@ class GameViewModel extends ChangeNotifier {
   // Durum değişkenleri
   GamePhase _phase = GamePhase.ready;
   int _score = 0;
-  int _lives = maxLives;
+  int _lives = SharedThrowMechanics.startingLives;
   final LifeLossTracker lifeLossTracker = LifeLossTracker();
   int _combo = 0;
   int _bestCombo = 0;

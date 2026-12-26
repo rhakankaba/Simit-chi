@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'data/repositories/progress_repository.dart';
+import 'data/services/analytics_service.dart';
 import 'data/services/interstitial_ad_service.dart';
 import 'data/services/menu_music_service.dart';
 import 'data/services/rewarded_ad_service.dart';
@@ -15,6 +16,7 @@ import 'ui/features/splash/views/splash_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  unawaited(AnalyticsService.instance.initializeIfSupported());
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(

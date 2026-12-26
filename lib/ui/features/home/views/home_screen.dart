@@ -11,11 +11,15 @@ import '../../../../data/level_catalog.dart';
 import '../../../../data/mahalle_maci_level_catalog.dart';
 import '../../../../data/pazar_level_catalog.dart';
 import '../../../../data/piknik_level_catalog.dart';
+import '../../../../data/repositories/daily_wheel_repository.dart';
 import '../../../../data/repositories/progress_repository.dart';
 import '../../../../data/services/ad_consent_service.dart';
 import '../../../../data/services/menu_music_service.dart';
+import '../../../../data/services/rewarded_ad_service.dart';
 import '../../../../data/vapur_level_catalog.dart';
 import '../../../../domain/models/cosmetics.dart';
+import '../../../../domain/models/daily_wheel_models.dart';
+import '../../../core/daily_wheel_dialog.dart';
 import '../../../core/theme.dart';
 import '../../altin_gunu/views/altin_gunu_game_screen.dart';
 import '../../altin_gunu/views/altin_gunu_level_select_screen.dart';
@@ -94,6 +98,8 @@ class _HomeScreenState extends State<HomeScreen> {
   String _playerUsername = '';
   Map<String, ChapterUnlockState> _unlockStates = const {};
   CosmeticLoadout _loadout = CosmeticLoadout.defaultLoadout;
+  final DailyWheelRepository _dailyWheelRepository = DailyWheelRepository();
+  DailyWheelState? _dailyWheelState;
 
   ChapterUnlockState _unlockStateFor(String chapterId) =>
       _unlockStates[chapterId] ??
@@ -176,8 +182,10 @@ class _HomeScreenState extends State<HomeScreen> {
     final privacyOptionsReq = await _consent.isPrivacyOptionsRequired();
     final newlyUnlocked = await widget.progressRepository
         .consumeNewlyUnlockedChapters();
+    final dailyWheel = await _dailyWheelRepository.loadState();
     if (!mounted) return;
     setState(() {
+      _dailyWheelState = dailyWheel;
       _highestUnlocked = unlocked;
       _totalStars = stars;
       _vapurHighestUnlocked = vapurUnlockedLvl;
@@ -224,6 +232,164 @@ class _HomeScreenState extends State<HomeScreen> {
     final next = !_menuMusicEnabled;
     setState(() => _menuMusicEnabled = next);
     await widget.progressRepository.setMenuMusicEnabled(next);
+  }
+
+  List<UnlockedChapterEntry> _unlockedChaptersForWheel() {
+    final entries = <UnlockedChapterEntry>[
+      const UnlockedChapterEntry(
+        slug: 'kiraathane',
+        name: 'Kıraathane',
+        wheelLabel: 'Kıraathane',
+        color: Color(0xFFD97706),
+      ),
+    ];
+    if (_unlockStateFor('vapur').isUnlocked) {
+      entries.add(
+        const UnlockedChapterEntry(
+          slug: 'vapur',
+          name: 'Vapur',
+          wheelLabel: 'Vapur',
+          color: Color(0xFF0284C7),
+        ),
+      );
+    }
+    if (_unlockStateFor('pazar').isUnlocked) {
+      entries.add(
+        const UnlockedChapterEntry(
+          slug: 'pazar',
+          name: 'Semt Pazarı',
+          wheelLabel: 'Semt\nPazarı',
+          color: Color(0xFF16A34A),
+        ),
+      );
+    }
+    if (_unlockStateFor('hamam').isUnlocked) {
+      entries.add(
+        const UnlockedChapterEntry(
+          slug: 'hamam',
+          name: 'Türk Hamamı',
+          wheelLabel: 'Türk\nHamamı',
+          color: Color(0xFF0D9488),
+        ),
+      );
+    }
+    if (_unlockStateFor('piknik').isUnlocked) {
+      entries.add(
+        const UnlockedChapterEntry(
+          slug: 'piknik',
+          name: 'Göl Kenarı Pikniği',
+          wheelLabel: 'Piknik',
+          color: Color(0xFF65A30D),
+        ),
+      );
+    }
+    if (_unlockStateFor('dugun').isUnlocked) {
+      entries.add(
+        const UnlockedChapterEntry(
+          slug: 'dugun',
+          name: 'Köy Düğünü',
+          wheelLabel: 'Köy\nDüğünü',
+          color: Color(0xFFE11D48),
+        ),
+      );
+    }
+    if (_unlockStateFor('bayram').isUnlocked) {
+      entries.add(
+        const UnlockedChapterEntry(
+          slug: 'bayram',
+          name: 'Bayram Sabahı',
+          wheelLabel: 'Bayram',
+          color: Color(0xFF0891B2),
+        ),
+      );
+    }
+    if (_unlockStateFor('altin_gunu').isUnlocked) {
+      entries.add(
+        const UnlockedChapterEntry(
+          slug: 'altin_gunu',
+          name: 'Altın Günü',
+          wheelLabel: 'Altın\nGünü',
+          color: Color(0xFFCA8A04),
+        ),
+      );
+    }
+    if (_unlockStateFor('mahalle_maci').isUnlocked) {
+      entries.add(
+        const UnlockedChapterEntry(
+          slug: 'mahalle_maci',
+          name: 'Mahalle Maçı',
+          wheelLabel: 'Mahalle\nMaçı',
+          color: Color(0xFFEA580C),
+        ),
+      );
+    }
+    if (_unlockStateFor('asker_ugurlama').isUnlocked) {
+      entries.add(
+        const UnlockedChapterEntry(
+          slug: 'asker_ugurlama',
+          name: 'Asker Uğurlaması',
+          wheelLabel: 'Asker',
+          color: Color(0xFFDC2626),
+        ),
+      );
+    }
+    return entries;
+  }
+
+  Future<void> _openDailyQuestWheel() async {
+    final result = await showDialog<DailyWheelState>(
+      context: context,
+      builder: (_) => DailyQuestWheelDialog(
+        unlockedChapters: _unlockedChaptersForWheel(),
+        repository: _dailyWheelRepository,
+      ),
+    );
+    if (mounted && result != null) {
+      setState(() => _dailyWheelState = result);
+    }
+  }
+
+  Future<void> _openDailyGiftWheel() async {
+    final adService = GoogleRewardedAdService();
+    try {
+      final result = await showDialog<DailyWheelState>(
+        context: context,
+        builder: (_) => DailyGiftWheelDialog(
+          repository: _dailyWheelRepository,
+          adController: adService,
+        ),
+      );
+      if (mounted && result != null) {
+        setState(() => _dailyWheelState = result);
+      }
+    } finally {
+      adService.dispose();
+    }
+  }
+
+  Future<void> _jumpToDailyChapter(String slug) async {
+    switch (slug) {
+      case 'vapur':
+        await _playCurrentVapurLevel();
+      case 'pazar':
+        await _playPazarPilot(_pazarHighestUnlocked);
+      case 'hamam':
+        await _playHamamPilot(_hamamHighestUnlocked);
+      case 'piknik':
+        await _playPiknikLevel(_piknikHighestUnlocked);
+      case 'dugun':
+        await _playDugunLevel(_dugunHighestUnlocked);
+      case 'bayram':
+        await _playBayramLevel(_bayramHighestUnlocked);
+      case 'altin_gunu':
+        await _playAltinGunuLevel(_altinGunuHighestUnlocked);
+      case 'mahalle_maci':
+        await _playMahalleMaciLevel(_mahalleMaciHighestUnlocked);
+      case 'asker_ugurlama':
+        await _playAskerUgurlamaLevel(_askerUgurlamaHighestUnlocked);
+      default:
+        await _playCurrentLevel();
+    }
   }
 
   Future<void> _showUnlockCelebration(
@@ -811,6 +977,15 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ),
                         const SizedBox(height: 12),
+                        if (_dailyWheelState != null) ...[
+                          DailyWheelHomeCard(
+                            state: _dailyWheelState!,
+                            onSpinQuestWheel: _openDailyQuestWheel,
+                            onOpenGiftWheel: _openDailyGiftWheel,
+                            onJumpToChapter: _jumpToDailyChapter,
+                          ),
+                          const SizedBox(height: 12),
+                        ],
                         // İki Ana Bölüm Kartı: 1) Kıraathane  2) Kadıköy–Beşiktaş Vapuru
                         Container(
                           width: double.infinity,

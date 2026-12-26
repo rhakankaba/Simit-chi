@@ -570,6 +570,11 @@ class _DugunGameScreenState extends State<DugunGameScreen>
                 VictoryReviewHook(
                   levelNumber: widget.level.levelNumber,
                   earnedStars: _vm.earnedStars,
+                  chapterSlug: 'dugun',
+                  servedSimits: _vm.servedCount,
+                  bestCombo: _vm.bestCombo,
+                  score: _vm.score,
+                  lostAnyLife: _vm.lives < 3,
                 ),
                 if (widget.level.levelNumber <
                     DugunLevelCatalog.levels.length) ...[

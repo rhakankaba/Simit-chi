@@ -578,6 +578,11 @@ class _MahalleMaciGameScreenState extends State<MahalleMaciGameScreen>
                 VictoryReviewHook(
                   levelNumber: widget.level.levelNumber,
                   earnedStars: _vm.earnedStars,
+                  chapterSlug: 'mahalle_maci',
+                  servedSimits: _vm.servedCount,
+                  bestCombo: _vm.bestCombo,
+                  score: _vm.score,
+                  lostAnyLife: _vm.lives < 3,
                 ),
                 if (widget.level.levelNumber <
                     MahalleMaciLevelCatalog.levels.length) ...[

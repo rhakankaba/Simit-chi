@@ -148,6 +148,7 @@ class DugunPainter extends CustomPainter {
     final style = TextStyle(
       fontSize: fontSize,
       fontWeight: bold ? FontWeight.w900 : FontWeight.w700,
+      fontFamily: ObstacleAlertBannerPainter.fontFamilyOverride,
       color: color,
     );
     if (outlineColor != null) {

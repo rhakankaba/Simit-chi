@@ -156,7 +156,7 @@ class VapurViewModel extends ChangeNotifier {
 
   GamePhase _phase = GamePhase.ready;
   int _score = 0;
-  int _lives = SharedThrowMechanics.maxLives;
+  int _lives = SharedThrowMechanics.startingLives;
   final LifeLossTracker lifeLossTracker = LifeLossTracker();
   int _combo = 0;
   int _bestCombo = 0;
@@ -1287,7 +1287,7 @@ class VapurViewModel extends ChangeNotifier {
   void _resetInternal({required bool startPlaying}) {
     lifeLossTracker.reset();
     _score = 0;
-    _lives = SharedThrowMechanics.maxLives;
+    _lives = SharedThrowMechanics.startingLives;
     _combo = 0;
     _bestCombo = 0;
     _comboLifeBonusGranted = false;

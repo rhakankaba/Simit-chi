@@ -10,11 +10,16 @@ import '../../data/hamam_level_catalog.dart';
 import '../../data/mahalle_maci_level_catalog.dart';
 import '../../data/pazar_level_catalog.dart';
 import '../../data/piknik_level_catalog.dart';
+import '../../data/repositories/daily_wheel_repository.dart';
 import '../../data/repositories/progress_repository.dart';
+import '../../data/services/analytics_service.dart';
 import '../../data/services/interstitial_ad_service.dart';
+import '../../data/services/rewarded_ad_service.dart';
 import '../../data/services/store_review_service.dart';
 import '../../data/vapur_level_catalog.dart';
 import '../../domain/models/cosmetics.dart';
+import '../../domain/models/daily_wheel_models.dart';
+import 'daily_wheel_dialog.dart';
 import '../features/altin_gunu/views/altin_gunu_game_screen.dart';
 import '../features/asker_ugurlama/views/asker_ugurlama_game_screen.dart';
 import '../features/bayram/views/bayram_game_screen.dart';
@@ -192,36 +197,139 @@ class NextChapterRouter {
   }
 }
 
-/// Zafer kartı açıldığında mutlu anda (3. bölüm veya 3 yıldızlı zaferlerde)
-/// iOS/Android yerel puanlama penceresini bir kez tetikler.
+/// Zafer kartı açıldığında:
+/// 1) Mutlu anda yerel iOS/Android puanlama penceresini tetikler.
+/// 2) Firebase Analytics `level_victory` olayını kaydeder.
+/// 3) Arka planda Günlük Görev Çarkı ilerlemesini günceller ve görev bittiyse
+///    zafer kartının içinde parlayan "Hediye Çarkını Çevir" butonunu gösterir!
 class VictoryReviewHook extends StatefulWidget {
   const VictoryReviewHook({
     super.key,
     required this.levelNumber,
     required this.earnedStars,
+    this.chapterSlug = 'any',
+    this.servedSimits = 0,
+    this.bestCombo = 0,
+    this.score = 0,
+    this.lostAnyLife = false,
   });
 
   final int levelNumber;
   final int earnedStars;
+  final String chapterSlug;
+  final int servedSimits;
+  final int bestCombo;
+  final int score;
+  final bool lostAnyLife;
 
   @override
   State<VictoryReviewHook> createState() => _VictoryReviewHookState();
 }
 
 class _VictoryReviewHookState extends State<VictoryReviewHook> {
+  bool _giftWheelReady = false;
+  final DailyWheelRepository _wheelRepo = DailyWheelRepository();
+
   @override
   void initState() {
     super.initState();
+    unawaited(
+      AnalyticsService.instance.logLevelVictory(
+        levelNumber: widget.levelNumber,
+        earnedStars: widget.earnedStars,
+      ),
+    );
     unawaited(
       StoreReviewService.instance.maybeRequestReviewOnVictory(
         levelNumber: widget.levelNumber,
         earnedStars: widget.earnedStars,
       ),
     );
+    unawaited(_syncDailyWheel());
+  }
+
+  Future<void> _syncDailyWheel() async {
+    await _wheelRepo.consumeOnePerkLevel();
+    await _wheelRepo.recordGameplayResult(
+      chapterSlug: widget.chapterSlug,
+      servedSimits: widget.servedSimits,
+      earnedStars: widget.earnedStars,
+      bestCombo: widget.bestCombo,
+      score: widget.score,
+      won: true,
+      lostAnyLife: widget.lostAnyLife,
+    );
+    final st = await _wheelRepo.loadState();
+    if (mounted && st.phase == DailyWheelPhase.completedAwaitingGift) {
+      setState(() => _giftWheelReady = true);
+    }
+  }
+
+  Future<void> _openGiftWheel() async {
+    final adService = GoogleRewardedAdService();
+    try {
+      final res = await showDialog<DailyWheelState>(
+        context: context,
+        builder: (_) => DailyGiftWheelDialog(
+          repository: _wheelRepo,
+          adController: adService,
+        ),
+      );
+      if (mounted && res != null && res.phase == DailyWheelPhase.claimed) {
+        setState(() => _giftWheelReady = false);
+      }
+    } finally {
+      adService.dispose();
+    }
   }
 
   @override
-  Widget build(BuildContext context) => const SizedBox.shrink();
+  Widget build(BuildContext context) {
+    if (!_giftWheelReady) return const SizedBox.shrink();
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: const Color(0xE608402E),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFF4ADE80), width: 1.8),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text(
+            'GÜNÜN GÖREVİ TAMAMLANDI!',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w900,
+              color: Color(0xFF86EFAC),
+            ),
+          ),
+          const SizedBox(height: 6),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF22C55E),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              onPressed: _openGiftWheel,
+              icon: const Icon(Icons.card_giftcard_rounded, size: 18),
+              label: const Text(
+                'Hediye Çarkını Çevir!',
+                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// 10. kısım zafer kartında yeni açılan mekâna tek tıkla geçiş sağlayan kutu ve buton.
