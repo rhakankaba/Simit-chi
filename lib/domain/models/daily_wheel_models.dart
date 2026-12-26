@@ -83,6 +83,7 @@ class ActiveWheelPerk {
   int get bonusStartingLives {
     if (!isActive) return 0;
     return switch (type) {
+      DailyWheelGiftType.obstacleShield ||
       DailyWheelGiftType.extraLife1 ||
       DailyWheelGiftType.extraLife2 ||
       DailyWheelGiftType.extraLife3 => 1,
@@ -103,6 +104,7 @@ class ActiveWheelPerk {
     if (!isActive) return 1.0;
     return switch (type) {
       DailyWheelGiftType.calmShift || DailyWheelGiftType.goldenShift => 0.75,
+      DailyWheelGiftType.obstacleShield => 0.90,
       _ => 1.0,
     };
   }
@@ -446,7 +448,7 @@ class DailyWheelCatalog {
       type: DailyWheelGiftType.obstacleShield,
       wheelLabel: 'Engel\nKalkanı',
       title: 'Engel Kalkanı (1 Bölüm)',
-      description: 'İlk -1 Can engeline çarpmada canın gitmez!',
+      description: '1 ekstra Kalkan Canı + %10 daha rahat tempo!',
       color: Color(0xFF10B981),
       durationLevels: 1,
     ),

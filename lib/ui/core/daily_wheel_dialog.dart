@@ -481,7 +481,9 @@ class _DailyQuestWheelDialogState extends State<DailyQuestWheelDialog>
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
-                        'GÖREV #${_wonQuest!.id + 1} · ${_wonChapter!.name.toUpperCase()}',
+                        _wonQuest!.kind == DailyWheelQuestKind.endlessScore
+                            ? 'GÖREV #${_wonQuest!.id + 1} · SONSUZ MOD'
+                            : 'GÖREV #${_wonQuest!.id + 1} · ${_wonChapter!.name.toUpperCase()}',
                         style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w900,
@@ -501,7 +503,9 @@ class _DailyQuestWheelDialogState extends State<DailyQuestWheelDialog>
                     ),
                     const SizedBox(height: 5),
                     Text(
-                      '${_wonChapter!.name} içindeki herhangi bir kısımda: ${_wonQuest!.description}',
+                      _wonQuest!.kind == DailyWheelQuestKind.endlessScore
+                          ? 'Kıraathane Sonsuz Mod\'da: ${_wonQuest!.description}'
+                          : '${_wonChapter!.name} içindeki herhangi bir kısımda: ${_wonQuest!.description}',
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         fontSize: 12.5,
@@ -1037,7 +1041,9 @@ class DailyWheelHomeCard extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  '${state.chapterName.toUpperCase()} · GÜNÜN GÖREVİ',
+                  q.kind == DailyWheelQuestKind.endlessScore
+                      ? 'SONSUZ MOD · GÜNÜN GÖREVİ'
+                      : '${state.chapterName.toUpperCase()} · GÜNÜN GÖREVİ',
                   style: const TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w900,

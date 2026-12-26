@@ -235,4 +235,58 @@ void main() {
       expect(cleared.hasLegendBadge, isTrue);
     },
   );
+
+  test(
+    'Every single one of the 30 quests is completable and all 10 gifts have real gameplay effects',
+    () async {
+      final now = DateTime(2026, 12, 27, 12, 0);
+      for (final q in DailyWheelCatalog.quests) {
+        SharedPreferences.setMockInitialValues({});
+        ActiveWheelPerkManager.instance.resetForTest();
+        final repo = DailyWheelRepository();
+        await repo.startDailyQuest(
+          chapterSlug: 'kiraathane',
+          chapterName: 'Kıraathane',
+          questId: q.id,
+          now: now,
+        );
+        final isEndless = q.kind == DailyWheelQuestKind.endlessScore;
+        // Simulate up to 3 runs so multi-level quests (e.g. 3 levels, 2x 3x combo) finish cleanly
+        var done = false;
+        for (var run = 0; run < 3 && !done; run++) {
+          done = await repo.recordGameplayResult(
+            chapterSlug: 'kiraathane',
+            servedSimits: 40,
+            earnedStars: 3,
+            bestCombo: 8,
+            score: 3500,
+            won: !isEndless,
+            lostAnyLife: isEndless,
+            isEndless: isEndless,
+            now: now,
+          );
+        }
+        expect(done, isTrue, reason: 'Quest #${q.id + 1} (${q.title}) failed');
+      }
+
+      // Every single one of the 10 gifts must grant a tangible gameplay modifier!
+      for (final g in DailyWheelCatalog.gifts) {
+        SharedPreferences.setMockInitialValues({});
+        ActiveWheelPerkManager.instance.resetForTest();
+        final repo = DailyWheelRepository();
+        await repo.claimGiftReward(giftType: g.type, now: now);
+        final mgr = ActiveWheelPerkManager.instance;
+        final hasEffect =
+            mgr.bonusStartingLives > 0 ||
+            mgr.hitRadiusMultiplier > 1.0 ||
+            mgr.tempoEaseMultiplier < 1.0 ||
+            mgr.trayRefillSpeedMultiplier > 1.0;
+        expect(
+          hasEffect,
+          isTrue,
+          reason: 'Gift ${g.type} (${g.title}) had no active gameplay effect',
+        );
+      }
+    },
+  );
 }

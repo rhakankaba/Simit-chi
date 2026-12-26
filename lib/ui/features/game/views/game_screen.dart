@@ -829,6 +829,12 @@ class _GameScreenState extends State<GameScreen>
             ),
           ),
           const SizedBox(height: 16),
+          if (_vm.isEndless)
+            EndlessDailyWheelHook(
+              score: _vm.score,
+              servedSimits: _vm.servedCount,
+              bestCombo: _vm.bestCombo,
+            ),
           if (_vm.canUseRewardedRevive && _rewardedAdService.isSupported) ...[
             RewardedReviveButton(
               adController: _rewardedAdService,

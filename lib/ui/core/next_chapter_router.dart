@@ -389,6 +389,176 @@ class _VictoryReviewHookState extends State<VictoryReviewHook> {
   }
 }
 
+/// Sonsuz Mod bitiş ekranında (can bitince) #30 "Sonsuz Keyif: 500 Puan"
+/// günlük görevini kaydeder ve tamamlandıysa Hediye Çarkı butonunu gösterir.
+class EndlessDailyWheelHook extends StatefulWidget {
+  const EndlessDailyWheelHook({
+    super.key,
+    required this.score,
+    required this.servedSimits,
+    required this.bestCombo,
+  });
+
+  final int score;
+  final int servedSimits;
+  final int bestCombo;
+
+  @override
+  State<EndlessDailyWheelHook> createState() => _EndlessDailyWheelHookState();
+}
+
+class _EndlessDailyWheelHookState extends State<EndlessDailyWheelHook> {
+  bool _giftWheelReady = false;
+  bool _grandRewardUnlocked = false;
+  final DailyWheelRepository _wheelRepo = DailyWheelRepository();
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_syncEndlessQuest());
+  }
+
+  Future<void> _syncEndlessQuest() async {
+    await _wheelRepo.consumeOnePerkLevel();
+    await _wheelRepo.recordGameplayResult(
+      chapterSlug: 'kiraathane',
+      servedSimits: widget.servedSimits,
+      earnedStars: 0,
+      bestCombo: widget.bestCombo,
+      score: widget.score,
+      won: false,
+      lostAnyLife: true,
+      isEndless: true,
+    );
+    final st = await _wheelRepo.loadState();
+    if (!mounted) return;
+    final showGrand = st.grandRewardJustUnlocked;
+    if (showGrand) {
+      unawaited(_wheelRepo.consumeGrandRewardBanner());
+    }
+    if (st.phase == DailyWheelPhase.completedAwaitingGift || showGrand) {
+      setState(() {
+        _giftWheelReady = st.phase == DailyWheelPhase.completedAwaitingGift;
+        _grandRewardUnlocked = showGrand;
+      });
+    }
+  }
+
+  Future<void> _openGiftWheel() async {
+    final adService = GoogleRewardedAdService();
+    try {
+      final res = await showDialog<DailyWheelState>(
+        context: context,
+        builder: (_) => DailyGiftWheelDialog(
+          repository: _wheelRepo,
+          adController: adService,
+        ),
+      );
+      if (mounted && res != null && res.phase == DailyWheelPhase.claimed) {
+        setState(() => _giftWheelReady = false);
+      }
+    } finally {
+      adService.dispose();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_giftWheelReady && !_grandRewardUnlocked) {
+      return const SizedBox.shrink();
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (_grandRewardUnlocked)
+          Container(
+            width: double.infinity,
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xF078350F), Color(0xF0B45309)],
+              ),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFFDE047), width: 2.0),
+            ),
+            child: const Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  '🏆 30/30 BÜYÜK ÖDÜL KAZANDIN!',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFFFEF08A),
+                  ),
+                ),
+                SizedBox(height: 4),
+                Text(
+                  'Kalıcı "30 Gün Efsanesi" Altın Rozeti + 3 Gün Geçiş Reklamsız VIP + 5 Bölüm Altın Vardiya hesabına tanımlandı!',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 11.2,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFFFFFBEB),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        if (_giftWheelReady)
+          Container(
+            width: double.infinity,
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: const Color(0xE608402E),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFF4ADE80), width: 1.8),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'GÜNÜN GÖREVİ TAMAMLANDI!',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFF86EFAC),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF22C55E),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onPressed: _openGiftWheel,
+                    icon: const Icon(Icons.card_giftcard_rounded, size: 18),
+                    label: const Text(
+                      'Hediye Çarkını Çevir!',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 13.5,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 /// 10. kısım zafer kartında yeni açılan mekâna tek tıkla geçiş sağlayan kutu ve buton.
 class NextChapterUnlockCallout extends StatefulWidget {
   const NextChapterUnlockCallout({

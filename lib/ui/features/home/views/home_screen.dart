@@ -369,6 +369,20 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _jumpToDailyChapter(String slug) async {
+    if (_dailyWheelState?.quest.kind == DailyWheelQuestKind.endlessScore) {
+      await _pushGuarded(
+        MaterialPageRoute<bool>(
+          builder: (_) => GameScreen(
+            level: LevelCatalog.endlessLevel,
+            progressRepository: widget.progressRepository,
+            initialAimAssist: _aimAssist,
+            initialSoundEnabled: _soundEnabled,
+            cosmetics: _loadout,
+          ),
+        ),
+      );
+      return;
+    }
     switch (slug) {
       case 'vapur':
         await _playCurrentVapurLevel();
